@@ -56,20 +56,28 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: linux, path: out/* }
-  windows:
-    runs-on: windows-latest
-    defaults: { run: { shell: bash } }
+  web-windows:
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { repository: abr429701-oss/coptic-dictionary-desktop, token: "${{ secrets.SRC_TOKEN }}", path: src }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
+      - run: bash scripts/build-web.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: dist-windows, path: src/dist }
+  windows:
+    needs: web-windows
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist-windows, path: src/dist }
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
-      - name: web
-        run: bash scripts/build-web.sh
       - name: icons
         run: cd src-tauri && npx --yes @tauri-apps/cli@2 icon ../icon.png
       - name: cargo
