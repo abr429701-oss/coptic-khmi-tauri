@@ -76,6 +76,13 @@ fn make_token() -> String {
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    {
+        // avoids blank windows with some GPU/driver combinations on WebKitGTK
+        if std::env::var("WEBKIT_DISABLE_DMABUF_RENDERER").is_err() {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+    }
     let background_arg = std::env::args().any(|a| a == "--background");
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
