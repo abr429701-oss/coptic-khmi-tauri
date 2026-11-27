@@ -1,0 +1,147 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod bridge;
+mod server;
+mod updater;
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, OnceLock};
+use tauri::{AppHandle, Manager};
+
+pub const APP_PORT: u16 = 47839;
+
+pub struct Shared {
+    pub app: AppHandle,
+    pub dist: PathBuf,
+    pub data: PathBuf,
+    pub token: String,
+    pub quitting: Mutex<bool>,
+}
+
+static SHARED: OnceLock<Arc<Shared>> = OnceLock::new();
+pub fn shared() -> &'static Arc<Shared> {
+    SHARED.get().expect("shared not initialised")
+}
+
+pub fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+fn dist_dir() -> PathBuf {
+    let exe = std::env::current_exe().expect("exe path");
+    let dir = exe.parent().unwrap().to_path_buf();
+    let cands = [
+        dir.join("dist"),
+        dir.join("../Resources/dist"),
+        dir.join("../lib/coptic-khmi/dist"),
+    ];
+    for c in cands.iter() {
+        if c.join("index.html").exists() {
+            return c.canonicalize().unwrap_or_else(|_| c.clone());
+        }
+    }
+    if let Ok(p) = std::env::var("KHMI_DIST") {
+        return PathBuf::from(p);
+    }
+    dir.join("dist")
+}
+
+fn base_ua() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Coptic-Khmi/1.0 Chrome/130.0.0.0 Safari/537.36 Electron/33.4.11"
+    } else if cfg!(target_os = "macos") {
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15 Coptic-Khmi/1.0 Electron/33.4.11"
+    } else {
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15 Coptic-Khmi/1.0 Electron/33.4.11"
+    }
+}
+
+fn make_token() -> String {
+    if let Ok(t) = std::env::var("KHMI_TEST_TOKEN") {
+        return t;
+    }
+    use sha2::{Digest, Sha256};
+    let seed = format!(
+        "{:?}-{}-{:?}",
+        std::time::SystemTime::now(),
+        std::process::id(),
+        std::thread::current().id()
+    );
+    let h = Sha256::digest(seed.as_bytes());
+    h.iter().map(|b| format!("{:02x}", b)).collect()
+}
+
+fn main() {
+    let background_arg = std::env::args().any(|a| a == "--background");
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            show_main(app);
+        }))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--background"]),
+        ));
+    let app = builder
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            let data = app.path().app_data_dir().expect("app data dir");
+            std::fs::create_dir_all(&data).ok();
+            let sh = Arc::new(Shared {
+                app: handle.clone(),
+                dist: dist_dir(),
+                data,
+                token: make_token(),
+                quitting: Mutex::new(false),
+            });
+            let _ = SHARED.set(sh.clone());
+            #[cfg(target_os = "windows")]
+            bridge::register_windows_aumid();
+            // fixed port keeps the localhost origin (and localStorage) stable
+            let srv = match server::bind() {
+                Ok(s) => s,
+                Err(_) => {
+                    std::thread::sleep(std::time::Duration::from_millis(500));
+                    match server::bind() {
+                        Ok(s) => s,
+                        Err(e) => {
+                            eprintln!("Cannot start: local port {} is in use: {}", APP_PORT, e);
+                            std::process::exit(1);
+                        }
+                    }
+                }
+            };
+            server::serve(srv);
+            bridge::init_background(background_arg);
+
+            let arch = if cfg!(target_arch = "aarch64") { "arm64" } else { "x64" };
+            let init = bridge::init_script(&sh.token, arch);
+            let hidden = background_arg && bridge::background_enabled();
+            let url: url::Url = format!("http://127.0.0.1:{}/", APP_PORT).parse().unwrap();
+            let h2 = handle.clone();
+            let win = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(url))
+                .title("Coptic ⲭⲏⲙⲓ")
+                .inner_size(1280.0, 900.0)
+                .min_inner_size(420.0, 600.0)
+                .background_color(tauri::window::Color(7, 2, 2, 255))
+                .user_agent(base_ua())
+                .initialization_script(&init)
+                .visible(!hidden)
+                .on_download(move |_wv, ev| bridge::on_download(&h2, ev))
+                .build()?;
+            bridge::attach_window(&win);
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building app");
+    app.run(|_app, _event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = _event {
+            show_main(_app);
+        }
+    });
+}
