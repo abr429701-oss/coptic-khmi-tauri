@@ -383,10 +383,24 @@ fn poll_tick() {
 }
 
 // ---------- tray / window ----------
+// Tray objects must be created/removed on the main thread (macOS aborts otherwise).
 pub fn ensure_tray() {
+    let app = crate::shared().app.clone();
+    let a2 = app.clone();
+    let _ = app.run_on_main_thread(move || ensure_tray_main(a2));
+}
+
+pub fn remove_tray() {
+    let app = crate::shared().app.clone();
+    let a2 = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let _ = a2.remove_tray_by_id("khmi");
+    });
+}
+
+fn ensure_tray_main(app: AppHandle) {
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-    let app = crate::shared().app.clone();
     if !background_enabled() || app.tray_by_id("khmi").is_some() {
         return;
     }
@@ -622,7 +636,7 @@ pub fn handle(rq: &mut Request, url_s: &str) -> tiny_http::Response<Box<dyn Read
             if enable {
                 ensure_tray();
             } else {
-                let _ = crate::shared().app.remove_tray_by_id("khmi");
+                remove_tray();
             }
             Ok(s)
         }
