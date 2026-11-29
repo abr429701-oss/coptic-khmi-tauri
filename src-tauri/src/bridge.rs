@@ -255,7 +255,7 @@ fn notify_clickable(title: &str, body: &str) -> bool {
             .summary(&t)
             .body(&b)
             .appname("Coptic Khmi")
-            .default_action("open")
+            .action("default", "open")
             .show();
         if let Ok(h) = handle {
             h.wait_for_action(|action| {

@@ -123,16 +123,15 @@ fn run_platform_print(
     app: AppHandle,
     label: String,
 ) {
-    use gtk::prelude::PrintSettingsExt;
     use webkit2gtk::{PrintOperation, PrintOperationExt};
 
     let out_uri = format!("file://{}", out.display());
     let r = webview.with_webview(move |pw| {
         let wv = pw.inner();
         let settings = gtk::PrintSettings::new();
-        settings.set_printer("Print to File");
-        settings.set("output-uri", &out_uri);
-        settings.set("output-file-format", "pdf");
+        settings.set_printer(Some("Print to File"));
+        settings.set("output-uri", Some(&out_uri));
+        settings.set("output-file-format", Some("pdf"));
         let op = PrintOperation::new(&wv);
         op.set_print_settings(&settings);
         op.print();
@@ -190,7 +189,7 @@ fn run_platform_print(
     let out_s = out.to_string_lossy().to_string();
     let r = webview.with_webview(move |pw| {
         let controller = pw.controller();
-        let wv2 = match controller.CoreWebView2() {
+        let wv2 = match unsafe { controller.CoreWebView2() } {
             Ok(w) => w,
             Err(e) => {
                 let _ = ptx.send(Err(format!("no webview2: {}", e)));
