@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod bridge;
+mod migrate;
 mod server;
 mod updater;
 
@@ -125,8 +126,12 @@ fn main() {
             server::serve(srv);
             bridge::init_background(background_arg);
 
+            let seed = migrate::import_from_electron(&sh.data);
+            if seed.is_some() {
+                println!("[khmi] imported settings from the previous Electron install");
+            }
             let arch = if cfg!(target_arch = "aarch64") { "arm64" } else { "x64" };
-            let init = bridge::init_script(&sh.token, arch);
+            let init = bridge::init_script(&sh.token, arch, seed.as_deref());
             let hidden = background_arg && bridge::background_enabled();
             let url: url::Url = format!("http://127.0.0.1:{}/", APP_PORT).parse().unwrap();
             let h2 = handle.clone();

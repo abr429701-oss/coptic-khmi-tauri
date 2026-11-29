@@ -551,10 +551,12 @@ pub fn print_pdf(rq: &mut Request, q: &dyn Fn(&str) -> Option<String>) -> Result
 }
 
 // ---------- JS bridge ----------
-pub fn init_script(token: &str, arch: &str) -> String {
+pub fn init_script(token: &str, arch: &str, seed_json: Option<&str>) -> String {
+    let seed = seed_json.unwrap_or("{}");
     format!(
         r#"(function(){{
 if(location.origin!=='http://127.0.0.1:{port}')return;
+try {{ var SEED = {seed}; for (var sk in SEED) {{ if (localStorage.getItem(sk) === null) localStorage.setItem(sk, SEED[sk]); }} }} catch (e) {{}}
 var T='{token}';
 function call(cmd,args){{return fetch('/__khmi/'+cmd,{{method:'POST',headers:{{'x-khmi-token':T,'content-type':'application/json'}},body:JSON.stringify(args===undefined?[]:args)}}).then(function(r){{return r.text().then(function(t){{var j=t?JSON.parse(t):null;if(!r.ok)throw new Error((j&&j.error)||('HTTP '+r.status));return j;}});}});}}
 var listeners=[];
@@ -586,6 +588,7 @@ window.open=function(u){{if(u)call('shell.open',[String(u)]).catch(function(){{}
 document.addEventListener('click',function(e){{var a=e.target&&e.target.closest&&e.target.closest('a[target=_blank]');if(a&&/^(https?:|mailto:|tel:)/.test(a.href)){{e.preventDefault();call('shell.open',[a.href]).catch(function(){{}});}}}},true);
 }})();"#,
         port = crate::APP_PORT,
+        seed = seed,
         token = token,
         arch = arch
     )
