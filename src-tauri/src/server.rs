@@ -266,7 +266,7 @@ fn roots() -> (PathBuf, PathBuf) {
     (d, c)
 }
 
-fn real_path(uri: &str) -> Result<PathBuf, String> {
+pub(crate) fn real_path(uri: &str) -> Result<PathBuf, String> {
     let p = pct_decode(uri);
     let rest = p.strip_prefix("file:///").ok_or("bad path")?;
     let (kind, tail) = match rest.split_once('/') {
@@ -366,7 +366,8 @@ fn fs_op(rq: &mut Request, op: &str, q: &dyn Fn(&str) -> Option<String>) -> Resu
                 }
             }
         }
-        "print" => crate::bridge::print_pdf(rq, q),
+        "print" => crate::print::print_pdf(rq, q),
+        "print-render" => Ok(crate::print::render_response()),
         "mkdir" => {
             fs::create_dir_all(real_path(&q("p").unwrap_or_default())?).map_err(e)?;
             Ok(json_resp(200, json!({ "ok": true })))

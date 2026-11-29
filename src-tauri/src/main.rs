@@ -2,6 +2,7 @@
 
 mod bridge;
 mod migrate;
+mod print;
 mod server;
 mod updater;
 

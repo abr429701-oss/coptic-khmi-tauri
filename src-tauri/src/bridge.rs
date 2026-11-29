@@ -644,10 +644,7 @@ pub fn register_windows_aumid() {
         .output();
 }
 
-pub fn print_pdf(rq: &mut Request, q: &dyn Fn(&str) -> Option<String>) -> Result<tiny_http::Response<Box<dyn Read + Send>>, String> {
-    let _ = (rq, q);
-    Ok(json_resp(501, json!({ "error": "print not supported in this build yet" })))
-}
+
 
 // ---------- JS bridge ----------
 pub fn init_script(token: &str, arch: &str, seed_json: Option<&str>) -> String {
