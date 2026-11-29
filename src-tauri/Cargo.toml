@@ -1,6 +1,6 @@
 [package]
 name = "coptic-khmi"
-version = "1.0.17"
+version = "1.0.18"
 edition = "2021"
 
 [build-dependencies]
@@ -27,3 +27,9 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["UI_Notifications", "Data_Xml_Dom"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+notify-rust = "4.19"

@@ -87,7 +87,9 @@ fn main() {
     let background_arg = std::env::args().any(|a| a == "--background");
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            // second launch (e.g. from a clicked notification's khmi-open: link)
             show_main(app);
+            bridge::emit_open(&serde_json::json!({ "type": "notification" }));
         }))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
@@ -108,7 +110,10 @@ fn main() {
             });
             let _ = SHARED.set(sh.clone());
             #[cfg(target_os = "windows")]
-            bridge::register_windows_aumid();
+            {
+                bridge::register_windows_aumid();
+                bridge::register_open_scheme();
+            }
             // fixed port keeps the localhost origin (and localStorage) stable
             let srv = match server::bind() {
                 Ok(s) => s,

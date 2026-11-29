@@ -181,7 +181,106 @@ fn persist_sched() {
 }
 
 fn os_notify(title: &str, body: &str) -> bool {
-    crate::shared().app.notification().builder().title(title).body(body).show().is_ok()
+    notify_clickable(title, body)
+}
+
+fn xml_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// Windows: a toast with protocol activation. Clicking it launches the
+/// `khmi-open:` URL scheme (registered to this exe), which the existing
+/// single-instance plugin turns into show_main + emit_open on the live app.
+#[cfg(windows)]
+fn notify_clickable(title: &str, body: &str) -> bool {
+    use windows::core::HSTRING;
+    use windows::Data::Xml::Dom::XmlDocument;
+    use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
+    let xml = format!(
+        r#"<toast launch="khmi-open:" activationType="protocol"><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual></toast>"#,
+        xml_escape(title),
+        xml_escape(body)
+    );
+    let shown = (|| -> windows::core::Result<()> {
+        let doc = XmlDocument::new()?;
+        doc.LoadXml(&HSTRING::from(xml.as_str()))?;
+        let toast = ToastNotification::CreateToastNotification(&doc)?;
+        let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
+            "com.khmi.copticdictionary.desktop",
+        ))?;
+        notifier.Show(&toast)?;
+        Ok(())
+    })();
+    match shown {
+        Ok(()) => true,
+        Err(_) => crate::shared()
+            .app
+            .notification()
+            .builder()
+            .title(title)
+            .body(body)
+            .show()
+            .is_ok(),
+    }
+}
+
+/// Register the khmi-open: URL scheme so toast protocol activation reaches us.
+#[cfg(windows)]
+pub fn register_open_scheme() {
+    let exe = std::env::current_exe().unwrap_or_default();
+    let base = "HKCU\\Software\\Classes\\khmi-open";
+    let _ = std::process::Command::new("reg")
+        .args(["add", base, "/ve", "/d", "URL:khmi-open", "/f"])
+        .output();
+    let _ = std::process::Command::new("reg")
+        .args(["add", base, "/v", "URL Protocol", "/d", "", "/f"])
+        .output();
+    let cmd = format!("\"{}\" \"%1\"", exe.display());
+    let _ = std::process::Command::new("reg")
+        .args(["add", &format!("{}\\shell\\open\\command", base), "/ve", "/d", &cmd, "/f"])
+        .output();
+}
+
+/// Linux: notify-rust with a default action; clicking the notification body
+/// focuses the app and emits the open event.
+#[cfg(target_os = "linux")]
+fn notify_clickable(title: &str, body: &str) -> bool {
+    let t = title.to_string();
+    let b = body.to_string();
+    std::thread::spawn(move || {
+        let handle = notify_rust::Notification::new()
+            .summary(&t)
+            .body(&b)
+            .appname("Coptic Khmi")
+            .default_action("open")
+            .show();
+        if let Ok(h) = handle {
+            h.wait_for_action(|action| {
+                if action == "open" || action == "default" {
+                    crate::show_main(&crate::shared().app);
+                    emit_open(&serde_json::json!({ "type": "notification" }));
+                }
+            });
+        }
+    });
+    true
+}
+
+/// macOS: notifications delivered by the running app activate it when clicked
+/// (default UNUserNotificationCenter behavior); no extra wiring needed.
+#[cfg(target_os = "macos")]
+fn notify_clickable(title: &str, body: &str) -> bool {
+    crate::shared()
+        .app
+        .notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .show()
+        .is_ok()
 }
 
 fn scan_and_arm() {
