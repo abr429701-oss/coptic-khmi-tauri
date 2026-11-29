@@ -129,12 +129,10 @@ fn read_localstorage_dir(ldb: &Path) -> Option<BTreeMap<String, String>> {
     let mut db = rusty_leveldb::DB::open(&tmp, opt).ok()?;
     let mut out = BTreeMap::new();
     if let Ok(mut it) = db.new_iter() {
-        let mut kv = (Vec::new(), Vec::new());
         it.seek_to_first();
-        while it.valid() {
-            it.current(&mut kv.0, &mut kv.1);
-            if let Some(rest) = kv.0.strip_prefix(ORIGIN_PREFIX) {
-                if let (Some(k), Some(v)) = (decode_script_string(rest), decode_value(&kv.1)) {
+        while let Some((k, v)) = it.current() {
+            if let Some(rest) = <[u8] as AsRef<[u8]>>::as_ref(&k).strip_prefix(ORIGIN_PREFIX) {
+                if let (Some(k), Some(v)) = (decode_script_string(rest), decode_value(v.as_ref())) {
                     out.insert(k, v);
                 }
             }

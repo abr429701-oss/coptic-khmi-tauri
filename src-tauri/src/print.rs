@@ -117,7 +117,7 @@ fn is_pdf(path: &PathBuf) -> bool {
 
 #[cfg(target_os = "linux")]
 fn run_platform_print(
-    webview: tauri::Webview,
+    webview: tauri::WebviewWindow,
     out: PathBuf,
     tx: ResultTx,
     app: AppHandle,
@@ -176,7 +176,7 @@ fn run_platform_print(
 
 #[cfg(windows)]
 fn run_platform_print(
-    webview: tauri::Webview,
+    webview: tauri::WebviewWindow,
     out: PathBuf,
     tx: ResultTx,
     app: AppHandle,
@@ -238,7 +238,7 @@ fn run_platform_print(
 
 #[cfg(target_os = "macos")]
 fn run_platform_print(
-    webview: tauri::Webview,
+    webview: tauri::WebviewWindow,
     out: PathBuf,
     tx: ResultTx,
     app: AppHandle,
