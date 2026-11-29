@@ -131,8 +131,9 @@ fn read_localstorage_dir(ldb: &Path) -> Option<BTreeMap<String, String>> {
     if let Ok(mut it) = db.new_iter() {
         it.seek_to_first();
         while let Some((k, v)) = it.current() {
-            if let Some(rest) = <[u8] as AsRef<[u8]>>::as_ref(&k).strip_prefix(ORIGIN_PREFIX) {
-                if let (Some(k), Some(v)) = (decode_script_string(rest), decode_value(v.as_ref())) {
+            let (kb, vb): (&[u8], &[u8]) = (&k[..], &v[..]);
+            if let Some(rest) = kb.strip_prefix(ORIGIN_PREFIX) {
+                if let (Some(k), Some(v)) = (decode_script_string(rest), decode_value(vb)) {
                     out.insert(k, v);
                 }
             }
