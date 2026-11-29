@@ -9,6 +9,7 @@
 //! back as a JSON map the webview seeds into localStorage on first launch.
 //! A marker file (electron-import.done) ensures this runs at most once.
 
+use rusty_leveldb::LdbIterator;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
