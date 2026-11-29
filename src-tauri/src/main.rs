@@ -77,6 +77,16 @@ fn make_token() -> String {
     h.iter().map(|b| format!("{:02x}", b)).collect()
 }
 
+
+/// In-process Bible read for the webview. The app normally fetches /bible/... from
+/// the built-in local server, but WebView2/Chromium may refuse loopback HTTP when
+/// the machine is offline; IPC keeps the bundled Bible fully available offline.
+#[tauri::command]
+fn khmi_bible_read(rel: String) -> Result<String, String> {
+    let sh = shared();
+    crate::server::bible_read_at(&sh.dist, &sh.data, &rel)
+}
+
 fn main() {
     #[cfg(target_os = "linux")]
     {
@@ -93,6 +103,7 @@ fn main() {
             bridge::emit_open(&serde_json::json!({ "type": "notification" }));
         }))
         .plugin(tauri_plugin_notification::init())
+        .invoke_handler(tauri::generate_handler![khmi_bible_read])
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--background"]),

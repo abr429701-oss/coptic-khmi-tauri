@@ -163,18 +163,22 @@ pub fn bible_dir() -> PathBuf {
 }
 
 fn ensure_bible() -> Result<PathBuf, String> {
+    ensure_bible_at(&shared().dist, &shared().data)
+}
+
+pub fn ensure_bible_at(dist: &Path, data: &Path) -> Result<PathBuf, String> {
     let _g = BIBLE_LOCK.lock().unwrap();
-    let dir = bible_dir();
+    let dir = data.join("bible");
     if dir.join(BIBLE_MARK).exists() {
         return Ok(dir);
     }
-    let pack = shared().dist.join("bible.pack.br");
+    let pack = dist.join("bible.pack.br");
     let f = fs::File::open(&pack).map_err(|e| format!("no Bible pack: {}", e))?;
     let mut dec = brotli::Decompressor::new(f, 65536);
     let mut buf = Vec::new();
     dec.read_to_end(&mut buf).map_err(|e| e.to_string())?;
     let files: serde_json::Map<String, Value> = serde_json::from_slice(&buf).map_err(|e| e.to_string())?;
-    let tmp = shared().data.join(format!("bible.tmp-{}", std::process::id()));
+    let tmp = data.join(format!("bible.tmp-{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
     let mut n = 0;
     for (rel, v) in files.iter() {
@@ -196,6 +200,18 @@ fn ensure_bible() -> Result<PathBuf, String> {
     let _ = fs::remove_dir_all(&dir);
     fs::rename(&tmp, &dir).map_err(|e| e.to_string())?;
     Ok(dir)
+}
+
+/// Read one unpacked Bible JSON file. Used by the in-process IPC command so the
+/// Bible keeps working with no network: WebView2/Chromium can refuse even
+/// loopback HTTP when the system reports offline.
+pub fn bible_read_at(dist: &Path, data: &Path, rel: &str) -> Result<String, String> {
+    let dir = ensure_bible_at(dist, data)?;
+    let f = match clean_join(&dir, rel) {
+        Some(f) => f,
+        None => return Err("bad path".to_string()),
+    };
+    fs::read_to_string(&f).map_err(|e| format!("bible read {}: {}", rel, e))
 }
 
 fn serve_bible(p: &str) -> Resp {
@@ -544,4 +560,36 @@ pub fn b64_decode(s: &str) -> Vec<u8> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod bible_tests {
+    use super::*;
+    use std::io::Write as _;
+
+    #[test]
+    fn bible_read_at_unpacks_and_reads_offline() {
+        let root = std::env::temp_dir().join(format!("khmi-bible-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let dist = root.join("dist");
+        let data = root.join("data");
+        fs::create_dir_all(&dist).unwrap();
+        fs::create_dir_all(&data).unwrap();
+        let payload = json!({
+            "ar/99-Test.json": "[{\"chapter\":1,\"verse\":1,\"text\":\"test\"}]"
+        });
+        let mut enc = brotli::CompressorWriter::new(Vec::new(), 4096, 5, 22);
+        enc.write_all(payload.to_string().as_bytes()).unwrap();
+        let packed = enc.into_inner();
+        fs::write(dist.join("bible.pack.br"), packed).unwrap();
+
+        let text = bible_read_at(&dist, &data, "ar/99-Test.json").unwrap();
+        assert!(text.contains("test"));
+        // second call hits the unpacked marker path
+        let text2 = bible_read_at(&dist, &data, "ar/99-Test.json").unwrap();
+        assert_eq!(text, text2);
+        // traversal is refused
+        assert!(bible_read_at(&dist, &data, "../secret").is_err());
+        let _ = fs::remove_dir_all(&root);
+    }
 }
