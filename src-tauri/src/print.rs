@@ -129,7 +129,7 @@ fn run_platform_print(
     let r = webview.with_webview(move |pw| {
         let wv = pw.inner();
         let settings = gtk::PrintSettings::new();
-        settings.set_printer(Some("Print to File"));
+        settings.set_printer("Print to File");
         settings.set("output-uri", Some(&out_uri));
         settings.set("output-file-format", Some("pdf"));
         let op = PrintOperation::new(&wv);
