@@ -31,5 +31,19 @@ chk bridge-sched "$(br notifications.syncSchedule '[[{"id":"x","type":"retention
 chk bridge-once "$(br notifications.showOnce '[{"id":"m1","title":"t","body":"b"}]' | jq -cS .)" '{"shown":true}'
 chk bridge-dup "$(br notifications.showOnce '[{"id":"m1","title":"t","body":"b"}]' | jq -cS .)" '{"reason":"duplicate","shown":false}'
 chk bridge-bg-off "$(br background.setBackgroundMode '[false]' | jq -cS .)" '{"backgroundMode":false,"startAtLogin":false}'
+
+# print-to-pdf: hidden render window + platform webview PDF export (all OS)
+chk print-ok "$(printf '<html><head><meta charset="utf-8"></head><body><h1>smoke print</h1></body></html>' | curl -s -X POST --data-binary @- "$B/__fs/print?p=file:///cache/smoke-print.pdf" | jq -cS .)" '{"ok":true}'
+chk print-pdf "$(curl -s "$B/__fs/read?p=file:///cache/smoke-print.pdf" | head -c4)" '%PDF'
+
+# in-app update staging e2e (Linux only): download previous release zip through the
+# real bridge, verify sha256 + zip preflight. relaunch is not called in CI (it
+# would swap the app dir mid-test); the swap script ships in the binary.
+if [ "${KHMI_SMOKE_UPDATE:-0}" = 1 ]; then
+  U="https://github.com/abr429701-oss/coptic-khmi-updates/releases/download/tauri-test-1.0.17/Coptic-Khmi-1.0.17-linux-x64.zip"
+  curl -sL "$U" -o "$OUT/prev.zip" && S=$(sha256sum "$OUT/prev.zip" | cut -d' ' -f1)
+  chk update-stage "$(br update.downloadAndStage "[\"$U\",\"$S\"]" | jq -cS 'if .kind then {kind:.kind} else . end')" '{"kind":"dir"}'
+  chk update-badhash "$(br update.downloadAndStage "[\"$U\",\"0000000000000000000000000000000000000000000000000000000000000000\"]" | jq -r '.error // ""' | cut -c1-15)" "sha256 mismatch"
+fi
 echo "failures=$fail"
 exit $fail

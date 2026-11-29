@@ -43,7 +43,7 @@ jobs:
         run: |
           export HOME=$RUNNER_TEMP/home; mkdir -p $HOME
           cd pkg/Coptic-Khmi
-          KHMI_TEST_TOKEN=smoke LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 xvfb-run -a -s "-screen 0 1400x1000x24" bash -c '
+          KHMI_SMOKE_UPDATE=1 KHMI_TEST_TOKEN=smoke LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 xvfb-run -a -s "-screen 0 1400x1000x24" bash -c '
             ./coptic-dictionary-linux > ../app.log 2>&1 &
             APID=$!
             sleep 30
