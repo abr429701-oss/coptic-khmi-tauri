@@ -152,7 +152,7 @@ fn main() {
             let hidden = background_arg && bridge::background_enabled();
             let url: url::Url = format!("http://127.0.0.1:{}/", APP_PORT).parse().unwrap();
             let h2 = handle.clone();
-            let win = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(url))
+            let builder = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(url))
                 .title("Coptic ⲭⲏⲙⲓ")
                 .inner_size(1280.0, 900.0)
                 .min_inner_size(420.0, 600.0)
@@ -160,8 +160,39 @@ fn main() {
                 .user_agent(base_ua())
                 .initialization_script(&init)
                 .visible(!hidden)
-                .on_download(move |_wv, ev| bridge::on_download(&h2, ev))
-                .build()?;
+                .on_download(move |_wv, ev| bridge::on_download(&h2, ev));
+            // Startup sound must play with the splash like the Android app:
+            // allow media autoplay without a user gesture in the webview.
+            #[cfg(windows)]
+            let builder = builder
+                .additional_browser_args("--autoplay-policy=no-user-gesture-required");
+            let win = builder.build()?;
+            #[cfg(target_os = "linux")]
+            {
+                use webkit2gtk::{SettingsExt, WebViewExt};
+                let _ = win.with_webview(|pw| {
+                    let wv = pw.inner();
+                    if let Some(settings) = wv.settings() {
+                        settings.set_media_playback_requires_user_gesture(false);
+                    }
+                });
+            }
+            #[cfg(target_os = "macos")]
+            {
+                let _ = win.with_webview(|pw| {
+                    let ptr = pw.inner();
+                    if ptr.is_null() {
+                        return;
+                    }
+                    unsafe {
+                        let wk: &objc2_web_kit::WKWebView =
+                            &*(ptr as *const objc2_web_kit::WKWebView);
+                        wk.configuration().setMediaTypesRequiringUserActionForPlayback(
+                            objc2_web_kit::WKAudiovisualMediaTypes::None,
+                        );
+                    }
+                });
+            }
             bridge::attach_window(&win);
             Ok(())
         })
