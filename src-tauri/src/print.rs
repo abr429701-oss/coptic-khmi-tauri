@@ -76,10 +76,16 @@ fn spawn_print_window(app: &AppHandle, out: PathBuf, tx: mpsc::Sender<Result<(),
     let out_c = out.clone();
     let app_c = app.clone();
     let label_c = label.clone();
-    let r = tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::External(url))
+    let builder = tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::External(url))
         .title("")
         .inner_size(794.0, 1123.0)
-        .visible(false)
+        .visible(false);
+    // WebView2 rejects creating a second webview on the same user data folder
+    // with different browser args (HRESULT 0x8007139F); match the main window.
+    #[cfg(windows)]
+    let builder = builder
+        .additional_browser_args("--autoplay-policy=no-user-gesture-required");
+    let r = builder
         .on_page_load(move |webview, payload| {
             if payload.event() != tauri::webview::PageLoadEvent::Finished {
                 return;
