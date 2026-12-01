@@ -1,0 +1,14 @@
+/home/sandbox/coptic-khmi-tauri/src-tauri/target/debug/build/serde/8af8b8b9580b3c73/out/serde-8af8b8b9580b3c73.d: /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /home/sandbox/coptic-khmi-tauri/src-tauri/target/debug/build/serde/5802ab5bf6e634be/out/private.rs
+
+/home/sandbox/coptic-khmi-tauri/src-tauri/target/debug/build/serde/8af8b8b9580b3c73/out/libserde-8af8b8b9580b3c73.rlib: /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /home/sandbox/coptic-khmi-tauri/src-tauri/target/debug/build/serde/5802ab5bf6e634be/out/private.rs
+
+/home/sandbox/coptic-khmi-tauri/src-tauri/target/debug/build/serde/8af8b8b9580b3c73/out/libserde-8af8b8b9580b3c73.rmeta: /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /home/sandbox/coptic-khmi-tauri/src-tauri/target/debug/build/serde/5802ab5bf6e634be/out/private.rs
+
+/home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs:
+/home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs:
+/home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs:
+/home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs:
+/home/sandbox/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs:
+/home/sandbox/coptic-khmi-tauri/src-tauri/target/debug/build/serde/5802ab5bf6e634be/out/private.rs:
+
+# env-dep:OUT_DIR=/home/sandbox/coptic-khmi-tauri/src-tauri/target/debug/build/serde/5802ab5bf6e634be/out
