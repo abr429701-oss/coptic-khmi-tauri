@@ -7,4 +7,5 @@ npm install --no-save --ignore-scripts --legacy-peer-deps --no-audit --no-fund t
 EXPO_PUBLIC_APP_VERSION=$VERSION npx expo export -p web
 node ../scripts/fix-web-assets.js
 node scripts/pack-bible.js
+node ../scripts/pack-dist.js
 ls dist | head; du -sh dist

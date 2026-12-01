@@ -136,7 +136,65 @@ fn clean_join(root: &Path, rel: &str) -> Option<PathBuf> {
     Some(out)
 }
 
+// ---------------- Embedded app pack (single-file distribution) ----------------
+// The whole web UI and the Bible pack are compiled into the binary by
+// scripts/pack-dist.js, so the shipped zip holds only the executable.
+// Disk files stay as a dev fallback when the embedded map misses.
+static APP_PACK: &[u8] = include_bytes!("../app.pack.br");
+static BIBLE_PACK: &[u8] = include_bytes!("../bible.pack.br");
+
+fn app_files() -> &'static HashMap<String, &'static [u8]> {
+    static ONCE: OnceLock<HashMap<String, &'static [u8]>> = OnceLock::new();
+    ONCE.get_or_init(|| unpack_app(APP_PACK).unwrap_or_default())
+}
+
+fn unpack_app(pack: &[u8]) -> Option<HashMap<String, &'static [u8]>> {
+    let mut dec = brotli::Decompressor::new(pack, 65536);
+    let mut buf = Vec::new();
+    dec.read_to_end(&mut buf).ok()?;
+    let raw: &'static [u8] = Box::leak(buf.into_boxed_slice());
+    if raw.len() < 12 || &raw[..8] != b"KHMIPACK" {
+        return None;
+    }
+    let count = u32::from_le_bytes(raw[8..12].try_into().ok()?) as usize;
+    let mut map = HashMap::with_capacity(count);
+    let mut i = 12usize;
+    for _ in 0..count {
+        if i + 6 > raw.len() {
+            return None;
+        }
+        let nl = u16::from_le_bytes(raw[i..i + 2].try_into().ok()?) as usize;
+        let sl = u32::from_le_bytes(raw[i + 2..i + 6].try_into().ok()?) as usize;
+        i += 6;
+        if i + nl + sl > raw.len() {
+            return None;
+        }
+        let name = std::str::from_utf8(&raw[i..i + nl]).ok()?.to_string();
+        i += nl;
+        map.insert(name, &raw[i..i + sl]);
+        i += sl;
+    }
+    Some(map)
+}
+
 fn serve_static(p: &str) -> Resp {
+    let key = p.trim_start_matches('/');
+    let files = app_files();
+    if !files.is_empty() {
+        let (name, body) = match files.get(key) {
+            Some(b) => (key, *b),
+            None => match files.get("index.html") {
+                Some(b) => ("index.html", *b),
+                None => return empty(404),
+            },
+        };
+        return reader_resp(
+            200,
+            vec![hdr("Content-Type", mime(name))],
+            Box::new(std::io::Cursor::new(body)),
+            Some(body.len()),
+        );
+    }
     let root = &shared().dist;
     let mut f = match clean_join(root, p) {
         Some(f) => f,
@@ -172,11 +230,21 @@ pub fn ensure_bible_at(dist: &Path, data: &Path) -> Result<PathBuf, String> {
     if dir.join(BIBLE_MARK).exists() {
         return Ok(dir);
     }
-    let pack = dist.join("bible.pack.br");
-    let f = fs::File::open(&pack).map_err(|e| format!("no Bible pack: {}", e))?;
-    let mut dec = brotli::Decompressor::new(f, 65536);
-    let mut buf = Vec::new();
-    dec.read_to_end(&mut buf).map_err(|e| e.to_string())?;
+    // Prefer the compiled-in pack (single-file build); the loose file is the
+    // dev/legacy fallback.
+    let buf = if !BIBLE_PACK.is_empty() {
+        let mut dec = brotli::Decompressor::new(BIBLE_PACK, 65536);
+        let mut b = Vec::new();
+        dec.read_to_end(&mut b).map_err(|e| e.to_string())?;
+        b
+    } else {
+        let pack = dist.join("bible.pack.br");
+        let f = fs::File::open(&pack).map_err(|e| format!("no Bible pack: {}", e))?;
+        let mut dec = brotli::Decompressor::new(f, 65536);
+        let mut b = Vec::new();
+        dec.read_to_end(&mut b).map_err(|e| e.to_string())?;
+        b
+    };
     let files: serde_json::Map<String, Value> = serde_json::from_slice(&buf).map_err(|e| e.to_string())?;
     let tmp = data.join(format!("bible.tmp-{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
