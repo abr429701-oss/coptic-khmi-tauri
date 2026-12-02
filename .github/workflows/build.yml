@@ -4,9 +4,9 @@ on:
     inputs:
       version:
         description: version
-        default: "1.0.24"
+        default: "1.0.25"
 env:
-  VERSION: ${{ github.event.inputs.version || '1.0.24' }}
+  VERSION: ${{ github.event.inputs.version || '1.0.25' }}
 jobs:
   linux:
     runs-on: ubuntu-22.04
