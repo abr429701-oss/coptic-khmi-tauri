@@ -30,8 +30,32 @@ pub fn show_main(app: &AppHandle) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        focus_webview(&w);
     }
 }
+
+// WKWebView only receives keyboard input while it is the window's first responder.
+// wry 0.58 assigns that once at construction (and skips it entirely for windows
+// created hidden/unfocused), and macOS can drop it again on later focus changes.
+// Re-assert it whenever the window is shown or gains focus, or typing dies in the app.
+#[cfg(target_os = "macos")]
+fn focus_webview(win: &tauri::WebviewWindow) {
+    let _ = win.with_webview(|pw| {
+        let ptr = pw.inner();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe {
+            let wk: &objc2_web_kit::WKWebView = &*(ptr as *const objc2_web_kit::WKWebView);
+            if let Some(window) = wk.window() {
+                window.makeFirstResponder(Some(wk));
+            }
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn focus_webview(_win: &tauri::WebviewWindow) {}
 
 fn dist_dir() -> PathBuf {
     let exe = std::env::current_exe().expect("exe path");
@@ -194,14 +218,35 @@ fn main() {
                 });
             }
             bridge::attach_window(&win);
+            #[cfg(target_os = "macos")]
+            {
+                // Native menu with the standard Edit items: without it macOS delivers no
+                // key equivalents (Cmd+C/V/X/A) to the WKWebView input manager.
+                let menu = tauri::menu::Menu::default(app.handle())?;
+                app.set_menu(menu)?;
+                if !hidden {
+                    let _ = win.set_focus();
+                    focus_webview(&win);
+                }
+            }
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("error while building app");
     app.run(|_app, _event| {
         #[cfg(target_os = "macos")]
-        if let tauri::RunEvent::Reopen { .. } = _event {
-            show_main(_app);
+        match _event {
+            tauri::RunEvent::Reopen { .. } => show_main(_app),
+            tauri::RunEvent::WindowEvent {
+                label,
+                event: tauri::WindowEvent::Focused(true),
+                ..
+            } => {
+                if let Some(w) = _app.get_webview_window(&label) {
+                    focus_webview(&w);
+                }
+            }
+            _ => {}
         }
     });
 }
