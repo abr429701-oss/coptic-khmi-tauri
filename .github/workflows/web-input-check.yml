@@ -1,7 +1,7 @@
 name: web-input-check
 on: [workflow_dispatch]
 env:
-  GH_TOKEN: ${{ secrets.GH_PAT }}
+  GH_TOKEN: ${{ github.token }}
 jobs:
   probe:
     runs-on: ubuntu-latest
