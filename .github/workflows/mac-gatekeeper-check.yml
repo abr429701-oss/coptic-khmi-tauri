@@ -28,7 +28,7 @@ jobs:
         run: |
           xattr -w com.apple.quarantine "0081;$(date +%s | awk '{printf "%x",$1}');Browser;" "Coptic Khmi.app"
           xattr "Coptic Khmi.app"
-          open "Coptic Khmi.app" || true
+          open "Coptic Khmi.app" &
           sleep 20
           if curl -s --max-time 3 -o /dev/null http://127.0.0.1:47839/; then
             echo "RESULT-QUARANTINED: RUNNING (Gatekeeper did not block)"
@@ -40,7 +40,7 @@ jobs:
         run: |
           xattr -dr com.apple.quarantine "Coptic Khmi.app"
           xattr "Coptic Khmi.app" || true
-          open "Coptic Khmi.app"
+          open "Coptic Khmi.app" &
           sleep 25
           CODE=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" http://127.0.0.1:47839/ || true)
           echo "RESULT-AFTER-XATTR: HTTP $CODE"
