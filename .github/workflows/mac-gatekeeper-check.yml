@@ -45,3 +45,18 @@ jobs:
           CODE=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" http://127.0.0.1:47839/ || true)
           echo "RESULT-AFTER-XATTR: HTTP $CODE"
           pkill -f "Coptic Khmi" || true
+  install-script:
+    runs-on: macos-latest
+    steps:
+      - name: run the user-facing one-line installer exactly as published
+        run: |
+          curl -fsSL https://abr429701-oss.github.io/coptic-dictionary-web/install-mac.sh | sh
+      - name: verify app launched and serving with no quarantine
+        run: |
+          sleep 20
+          echo "--- quarantine attr (expect none):"
+          xattr "/Applications/Coptic Khmi.app" || true
+          CODE=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" http://127.0.0.1:47839/ || true)
+          echo "RESULT-INSTALLER: HTTP $CODE"
+          [ "$CODE" = "200" ]
+          pkill -f "Coptic Khmi" || true
