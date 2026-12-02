@@ -11,30 +11,66 @@ jobs:
         run: |
           gh run download 46940446619 -n macos -D art || gh run download 46940446619 -D art
           ls art
-      - name: launch
+      - name: launch app
         run: |
           ditto -x -k "art/Coptic-Khmi-1.0.26-mac-arm64.zip" app || ditto -x -k "$(ls art/*arm64*.zip | head -1)" app
           xattr -dr com.apple.quarantine app 2>/dev/null || true
           export KHMI_TEST_TOKEN=smoke
           ("app/Coptic Khmi.app/Contents/MacOS/Coptic Khmi" > app.log 2>&1 &)
-          sleep 30
+          sleep 25
           mkdir -p out
           screencapture -x out/kb-0-initial.png || true
-      - name: geometry
+          cp app.log out/app-early.log || true
+      - name: osascript keystroke into app
         run: |
-          osascript -e 'tell application "System Events" to tell (first process whose name contains "Coptic") to get {position, size} of window 1' 2>&1 | tee out/geometry.txt || true
           osascript -e 'tell application "Coptic Khmi" to activate' 2>&1 || true
           sleep 2
-      - name: type latin
-        run: |
           osascript -e 'tell application "System Events" to keystroke "agape"' 2>&1 | tee out/keystroke-latin.txt || true
           sleep 3
           screencapture -x out/kb-1-latin.png || true
-      - name: type arabic
+      - name: playwright webkit probe
         run: |
-          osascript -e 'tell application "System Events" to keystroke "ⲁⲅⲁⲡⲏ"' 2>&1 | tee out/keystroke-coptic.txt || true
-          sleep 3
-          screencapture -x out/kb-2-coptic.png || true
+          mkdir -p pwt && cd pwt
+          npm init -y >/dev/null 2>&1
+          npm i playwright-core@1.49.1 --no-audit --no-fund 2>&1 | tail -1
+          npx playwright-core install webkit 2>&1 | tail -2
+          cat > t.mjs <<'JS'
+          import { webkit } from 'playwright-core';
+          const b = await webkit.launch();
+          const pg = await b.newPage();
+          pg.on('pageerror', e => console.log('PAGEERROR:', String(e).slice(0, 400)));
+          pg.on('console', m => { if (m.type() === 'error') console.log('CONSOLE-ERR:', m.text().slice(0, 300)); });
+          await pg.goto('http://127.0.0.1:47839/', { waitUntil: 'load', timeout: 30000 });
+          await pg.waitForTimeout(6000);
+          const count = await pg.locator('input').count();
+          console.log('INPUTS:', count);
+          if (count > 0) {
+            const input = pg.locator('input').first();
+            const attrs = await input.evaluate(el => ({ im: el.getAttribute('inputmode'), dir: el.getAttribute('dir'), ro: el.readOnly, dis: el.disabled }));
+            console.log('ATTRS:', JSON.stringify(attrs));
+            const covered = await input.evaluate(el => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.x + Math.min(r.width/2, 50), r.y + r.height/2); return top === el ? 'INPUT-ON-TOP' : ('COVERED-BY: ' + (top ? top.tagName + ' ' + String(top.className).slice(0,120) : 'none')); });
+            console.log('HITTEST:', covered);
+            await input.click();
+            await pg.waitForTimeout(300);
+            console.log('FOCUS:', await pg.evaluate(() => document.activeElement && document.activeElement.tagName));
+            await pg.keyboard.type('agape');
+            await pg.waitForTimeout(500);
+            console.log('AFTER-TYPE:', JSON.stringify(await input.evaluate(el => el.value)));
+            await pg.screenshot({ path: '../out/pw-1-typed.png' });
+            await pg.keyboard.press('Meta+KeyA');
+            await pg.keyboard.press('Backspace');
+            await input.evaluate(el => el.removeAttribute('inputmode'));
+            await pg.keyboard.type('hen');
+            await pg.waitForTimeout(400);
+            console.log('AFTER-NO-INPUTMODE:', JSON.stringify(await input.evaluate(el => el.value)));
+            await pg.screenshot({ path: '../out/pw-2-noinputmode.png' });
+          } else {
+            await pg.screenshot({ path: '../out/pw-0-nofield.png' });
+            console.log('BODY-SNIPPET:', (await pg.evaluate(() => document.body.innerText.slice(0, 200))));
+          }
+          await b.close();
+          JS
+          node t.mjs 2>&1 | tee ../out/pw-log.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: mac-input-check, path: out/* }
