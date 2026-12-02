@@ -20,9 +20,8 @@ jobs:
           (cd art && python3 -m http.server 47839 >/dev/null 2>&1 &)
           sleep 2
           npm init -y >/dev/null 2>&1
-          npm i playwright-core@1.49.1 --no-audit --no-fund 2>&1 | tail -1
-          npx playwright-core install webkit 2>&1 | tail -1
-          sudo npx playwright-core install-deps webkit 2>&1 | tail -2
+          npm i playwright@1.49.1 --no-audit --no-fund 2>&1 | tail -1
+          npx playwright install --with-deps webkit 2>&1 | tail -2
           cat > t.mjs <<'JS'
           import { webkit } from 'playwright-core';
           const b = await webkit.launch();

@@ -1,0 +1,53 @@
+name: mac-verify
+on: [workflow_dispatch]
+permissions: {}
+jobs:
+  verify:
+    runs-on: macos-latest
+    steps:
+      - name: gatekeeper sim on the live 1.0.26 zip
+        run: |
+          curl -sL -o mac.zip "https://github.com/abr429701-oss/coptic-khmi-updates/releases/download/v1.0.26/Coptic-Khmi-1.0.26-mac-arm64.zip"
+          ditto -x -k mac.zip .
+          xattr -w com.apple.quarantine "0081;$(date +%s | awk '{printf "%x",$1}');Browser;" "Coptic Khmi.app"
+          open "Coptic Khmi.app" &
+          sleep 20
+          if curl -s --max-time 3 -o /dev/null http://127.0.0.1:47839/; then
+            echo "RESULT-QUARANTINED: RUNNING (Gatekeeper did not block)"
+          else
+            echo "RESULT-QUARANTINED: BLOCKED (reproduces the user dialog)"
+          fi
+          pkill -f "Coptic Khmi" || true
+          xattr -dr com.apple.quarantine "Coptic Khmi.app"
+          open "Coptic Khmi.app" &
+          sleep 25
+          CODE=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" http://127.0.0.1:47839/ || true)
+          echo "RESULT-AFTER-XATTR: HTTP $CODE"
+          pkill -f "Coptic Khmi" || true
+      - name: installer end-to-end exactly as published
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/abr429701-oss/coptic-khmi-updates/main/install-mac.sh | sh
+          sleep 20
+          xattr "/Applications/Coptic Khmi.app" || true
+          CODE=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" http://127.0.0.1:47839/ || true)
+          echo "RESULT-INSTALLER: HTTP $CODE"
+      - name: keyboard repro on the installed app
+        run: |
+          mkdir -p out
+          pkill -f "Coptic Khmi" || true
+          sleep 2
+          open "/Applications/Coptic Khmi.app"
+          sleep 25
+          screencapture -x out/kb-0-initial.png || true
+          osascript -e 'tell application "Coptic Khmi" to activate' 2>&1 || true
+          sleep 2
+          osascript -e 'tell application "System Events" to keystroke "agape"' 2>&1 | tee out/keystroke-latin.txt || true
+          sleep 3
+          screencapture -x out/kb-1-latin.png || true
+          osascript -e 'tell application "System Events" to keystroke "ⲁⲅⲁⲡⲏ"' 2>&1 | tee out/keystroke-coptic.txt || true
+          sleep 3
+          screencapture -x out/kb-2-coptic.png || true
+          osascript -e 'tell application "System Events" to tell (first process whose name contains "Coptic") to get {position, size} of window 1' > out/geometry.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-verify, path: out/* }
