@@ -10,6 +10,8 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/abr429701-oss/coptic-khmi-updates/main/install-mac.sh | sh
           sleep 15
           xattr "/Applications/Coptic Khmi.app" || true
+      - name: install cliclick
+        run: brew install cliclick
       - name: keyboard repro (clean, no dialogs)
         run: |
           mkdir -p out
@@ -24,7 +26,7 @@ jobs:
           osascript -e 'tell application "System Events" to keystroke "agape"' 2>&1 | tee out/keystroke-noclick.txt || true
           sleep 2
           screencapture -x out/kb-1-typed-noclick.png || true
-          osascript -e 'tell application "System Events" to click at {530, 321}' 2>&1 | tee out/click.txt || true
+          cliclick c:530,327 2>&1 | tee out/click.txt || true
           sleep 1
           osascript -e 'tell application "System Events" to keystroke "hen"' 2>&1 | tee out/keystroke-afterclick.txt || true
           sleep 2
