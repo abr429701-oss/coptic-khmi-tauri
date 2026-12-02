@@ -137,6 +137,7 @@ jobs:
             A="pkg-$arch/Coptic Khmi.app"
             cp src-tauri/target/$T/release/coptic-khmi "$A/Contents/MacOS/Coptic Khmi"
             cp src-tauri/icons/icon.icns "$A/Contents/Resources/icon.icns"
+            cp packaging/README-Mac-EN.txt packaging/README-Mac-AR.txt "pkg-$arch/"
             cat > "$A/Contents/Info.plist" <<PL
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
