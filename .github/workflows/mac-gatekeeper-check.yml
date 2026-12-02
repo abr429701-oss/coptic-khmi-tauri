@@ -1,0 +1,47 @@
+name: mac-gatekeeper-check
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: release version to test
+        required: true
+        default: "1.0.25"
+permissions: {}
+jobs:
+  check:
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+    steps:
+      - name: download release zip (as a browser would deliver it)
+        run: |
+          curl -sL -o mac.zip "https://github.com/abr429701-oss/coptic-khmi-updates/releases/download/v${VERSION}/Coptic-Khmi-${VERSION}-mac-arm64.zip"
+          ditto -x -k mac.zip .
+          ls -la
+      - name: signature and assessment state
+        run: |
+          echo "--- codesign:"
+          codesign -dv --verbose=4 "Coptic Khmi.app" 2>&1 | head -12 || true
+          echo "--- spctl (no quarantine yet):"
+          spctl -a -vv "Coptic Khmi.app" 2>&1 || true
+      - name: simulate browser quarantine, launch, expect block
+        run: |
+          xattr -w com.apple.quarantine "0081;$(date +%s | awk '{printf "%x",$1}');Browser;" "Coptic Khmi.app"
+          xattr "Coptic Khmi.app"
+          open "Coptic Khmi.app" || true
+          sleep 20
+          if curl -s --max-time 3 -o /dev/null http://127.0.0.1:47839/; then
+            echo "RESULT-QUARANTINED: RUNNING (Gatekeeper did not block)"
+          else
+            echo "RESULT-QUARANTINED: BLOCKED (reproduces the user dialog)"
+          fi
+          pkill -f "Coptic Khmi" || true
+      - name: remove quarantine (the free user fix), launch, expect run
+        run: |
+          xattr -dr com.apple.quarantine "Coptic Khmi.app"
+          xattr "Coptic Khmi.app" || true
+          open "Coptic Khmi.app"
+          sleep 25
+          CODE=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" http://127.0.0.1:47839/ || true)
+          echo "RESULT-AFTER-XATTR: HTTP $CODE"
+          pkill -f "Coptic Khmi" || true
