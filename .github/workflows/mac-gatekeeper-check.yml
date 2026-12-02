@@ -50,7 +50,7 @@ jobs:
     steps:
       - name: run the user-facing one-line installer exactly as published
         run: |
-          curl -fsSL https://abr429701-oss.github.io/coptic-dictionary-web/install-mac.sh | sh
+          curl -fsSL https://raw.githubusercontent.com/abr429701-oss/coptic-khmi-updates/main/install-mac.sh | sh
       - name: verify app launched and serving with no quarantine
         run: |
           sleep 20
