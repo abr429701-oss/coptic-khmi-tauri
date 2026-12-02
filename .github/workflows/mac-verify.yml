@@ -34,20 +34,30 @@ jobs:
       - name: keyboard repro on the installed app
         run: |
           mkdir -p out
+          pkill -f CoreServicesUIAgent || true
+          sleep 1
+          osascript -e 'tell application "System Events" to keystroke return' 2>/dev/null || true
           pkill -f "Coptic Khmi" || true
           sleep 2
           open "/Applications/Coptic Khmi.app"
           sleep 25
+          pkill -f CoreServicesUIAgent || true
           screencapture -x out/kb-0-initial.png || true
           osascript -e 'tell application "Coptic Khmi" to activate' 2>&1 || true
           sleep 2
-          osascript -e 'tell application "System Events" to keystroke "agape"' 2>&1 | tee out/keystroke-latin.txt || true
-          sleep 3
-          screencapture -x out/kb-1-latin.png || true
+          osascript -e 'tell application "System Events" to keystroke "agape"' 2>&1 | tee out/keystroke-noclick.txt || true
+          sleep 2
+          screencapture -x out/kb-1-typed-noclick.png || true
+          osascript -e 'tell application "System Events" to keystroke "a" using {command down}' 2>/dev/null || true
+          osascript -e 'tell application "System Events" to key code 51' 2>/dev/null || true
+          osascript -e 'tell application "System Events" to click at {850, 340}' 2>&1 | tee out/click.txt || true
+          sleep 1
+          osascript -e 'tell application "System Events" to keystroke "hen"' 2>&1 | tee out/keystroke-afterclick.txt || true
+          sleep 2
+          screencapture -x out/kb-2-typed-afterclick.png || true
           osascript -e 'tell application "System Events" to keystroke "ⲁⲅⲁⲡⲏ"' 2>&1 | tee out/keystroke-coptic.txt || true
-          sleep 3
-          screencapture -x out/kb-2-coptic.png || true
-          osascript -e 'tell application "System Events" to tell (first process whose name contains "Coptic") to get {position, size} of window 1' > out/geometry.txt 2>&1 || true
+          sleep 2
+          screencapture -x out/kb-3-coptic.png || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: mac-verify, path: out/* }
