@@ -674,7 +674,7 @@ syncSchedule:function(items){{return call('notifications.syncSchedule',[items]);
 showOnce:function(m){{return call('notifications.showOnce',[m]);}},
 onOpen:function(cb){{listeners.push(cb);return function(){{var i=listeners.indexOf(cb);if(i>=0)listeners.splice(i,1);}};}}}})}});
 // Google Drive direct downloads are streamed same-origin through the local proxy.
-function rw(u){{try{{if(typeof u==='string'){{var m=u.match(/^https:\/\/drive\.google\.com\/uc\?(?:.*&)?id=([A-Za-z0-9_-]+)/);if(m&&/export=download/.test(u))return location.origin+'/gdrive/'+m[1];}}}}catch(e){{}}return u;}}
+function rw(u){{try{{if(typeof u==='string'){{var m=u.match(/^https:\/\/drive\.google\.com\/uc\?(?:.*&)?id=([A-Za-z0-9_-]+)/);if(m&&/export=download/.test(u))return location.origin+'/gdrive/'+m[1];var ap='https://raw.githubusercontent.com/abr429701-oss/coptic-dictionary-bot/audio/';if(u.indexOf(ap)===0)return location.origin+'/audio/'+u.slice(ap.length);}}}}catch(e){{}}return u;}}
 var of=window.fetch;window.fetch=function(i,o){{if(typeof i==='string')i=rw(i);else if(i&&i.url){{var n=rw(i.url);if(n!==i.url)i=new Request(n,i);}}return of.call(this,i,o);}};
 var ox=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){{arguments[1]=rw(String(u));return ox.apply(this,arguments);}};
 [HTMLMediaElement,HTMLSourceElement].forEach(function(C){{var d=Object.getOwnPropertyDescriptor(C.prototype,'src');if(d&&d.set)Object.defineProperty(C.prototype,'src',{{get:d.get,set:function(v){{d.set.call(this,rw(v));}},configurable:true,enumerable:d.enumerable}});}});

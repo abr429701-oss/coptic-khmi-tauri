@@ -87,6 +87,8 @@ fn handle(mut rq: Request) {
         handle_fs(&mut rq, &url_s)
     } else if url_s.starts_with("/__khmi/") {
         crate::bridge::handle(&mut rq, &url_s)
+    } else if url_s.starts_with("/audio/") {
+        proxy_audio(&url_s, header_val(&rq, "range"))
     } else if let Some(id) = gdrive_id(&url_s) {
         proxy_drive(&id, header_val(&rq, "range"))
     } else {
@@ -324,6 +326,39 @@ fn proxy_drive(id: &str, range: Option<String>) -> Resp {
     let mut h = vec![hdr("Accept-Ranges", "bytes")];
     let ct = up.header("content-type").unwrap_or("").to_string();
     h.push(hdr("Content-Type", if ct.starts_with("audio/") { &ct } else { "video/mp4" }));
+    let len = up.header("content-length").and_then(|v| v.parse::<usize>().ok());
+    if let Some(cr) = up.header("content-range") {
+        h.push(hdr("Content-Range", cr));
+    }
+    reader_resp(status, h, up.into_reader(), len)
+}
+
+// Chromium rejects GitHub raw audio responses whose Content-Disposition filename
+// contains a comma (parsed as two headers -> ERR_RESPONSE_HEADERS_MULTIPLE_CONTENT_DISPOSITION),
+// which would stall the 15,022-file audio download on WebView2 forever. Proxying the
+// fixed audio prefix through the local server avoids Chromium's header parsing entirely.
+fn proxy_audio(uri: &str, range: Option<String>) -> Resp {
+    let tail = match uri.strip_prefix("/audio/") {
+        Some(t) if !t.is_empty() && !t.contains("..") => t,
+        _ => return empty(400),
+    };
+    let url = format!(
+        "https://raw.githubusercontent.com/abr429701-oss/coptic-dictionary-bot/audio/{}",
+        tail.split('?').next().unwrap_or("")
+    );
+    let mut req = agent().get(&url);
+    if let Some(r) = range {
+        req = req.set("Range", &r);
+    }
+    let up = match req.call() {
+        Ok(r) => r,
+        Err(ureq::Error::Status(_, r)) => r,
+        Err(_) => return empty(502),
+    };
+    let status = up.status();
+    let mut h = vec![hdr("Accept-Ranges", "bytes")];
+    let ct = up.header("content-type").unwrap_or("").to_string();
+    h.push(hdr("Content-Type", if ct.starts_with("audio/") { &ct } else { "audio/ogg" }));
     let len = up.header("content-length").and_then(|v| v.parse::<usize>().ok());
     if let Some(cr) = up.header("content-range") {
         h.push(hdr("Content-Range", cr));
