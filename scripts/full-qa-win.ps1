@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'Continue'
 # Full QA (win): word-of-day fire test, audio download to 15,022 with
 # CDP/localStorage + Cache Storage completion signals, entries-file persistence
 # proof, daily_word schedule assertion, offline relaunch with the full library.
@@ -112,6 +112,10 @@ Start-Sleep 4
 
 # --- offline relaunch (firewall block keeps loopback up) ---
 netsh advfirewall firewall add rule name="khmi-qa-block" dir=out action=block program="$exe" | Out-Null
+$fireAt2 = [double]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) - 60000
+$seed2 = Get-Content (Join-Path $DATA "notification-schedule.json") -Raw | ConvertFrom-Json
+$seed2.items += @{ id = "qa-fire-test-offline"; type = "daily_word"; fireAt = $fireAt2; title = "QA OFFLINE FIRE TEST"; body = "qa offline fire test body" }
+$seed2 | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $DATA "notification-schedule.json") -Encoding UTF8
 Start-Process $exe
 Start-Sleep 55
 $st2 = AudioState
@@ -120,6 +124,7 @@ $cc2 = CacheCount
 if (Test-Path $entFile) { $ec2 = & node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).length)" $entFile; "offline entries file count: $ec2" | Tee-Object -Append out\entries-proof.txt }
 Copy-Item (Join-Path $DATA "notification-schedule.json") out\schedule-offline.json -ErrorAction SilentlyContinue
 try { $s3 = Get-Content out\schedule-offline.json -Raw | ConvertFrom-Json; "schedule types offline: " + (@($s3.items | Group-Object type | ForEach-Object { $_.Name + "x" + $_.Count }) -join " ") | Tee-Object -Append out\daily-word-proof.txt } catch {}
+try { $s4 = Get-Content out\schedule-offline.json -Raw | ConvertFrom-Json; if (@($s4.items | Where-Object { $_.id -eq "qa-fire-test-offline" }).Count -eq 0) { "OFFLINE_FIRE_PROOF: qa offline item removed with firewall block" | Tee-Object -Append out\fire-proof.txt } else { "OFFLINE_FIRE_FAIL" | Tee-Object -Append out\fire-proof.txt } } catch { "OFFLINE_FIRE_FAIL (read error)" | Tee-Object -Append out\fire-proof.txt }
 Shot "qa-3-offline-home"
 Stop-Process -Name "Coptic Khmi" -Force -ErrorAction SilentlyContinue
 netsh advfirewall firewall delete rule name="khmi-qa-block" | Out-Null

@@ -71,12 +71,15 @@ screencapture -x out/qa-2-fire.png || true
 pkill -f "Coptic Khmi"; sleep 4
 
 # --- offline relaunch (en0 down; loopback stays up) with watchdog ---
+FIRED2="$(( $(date +%s) - 60 ))000"
+jq --argjson fa "$FIRED2" '.items += [{"id":"qa-fire-test-offline","type":"daily_word","fireAt":$fa,"title":"QA OFFLINE FIRE TEST","body":"qa offline fire test body"}]' "$DATA/notification-schedule.json" > /tmp/sched-offline-seed.json && cp /tmp/sched-offline-seed.json "$DATA/notification-schedule.json"
 ( sudo ifconfig en0 down; sleep 3; open "Coptic Khmi.app"; sleep 55; \
   echo "offline audio_index: $(audio_done)" | tee out/offline-count.txt; \
   ls -la "$DATA/docs/" 2>/dev/null > out/docs-offline.txt; \
   [ -s "$DATA/docs/coptic-dictionary-v7.json" ] && echo "offline entries file count: $(jq 'length' "$DATA/docs/coptic-dictionary-v7.json")" | tee -a out/entries-proof.txt; \
   cp "$DATA/notification-schedule.json" out/schedule-offline.json 2>/dev/null; \
   echo "schedule types offline: $(jq -r '[.items[].type] | group_by(.) | map("\(.[0])x\(length)") | join(" ")' out/schedule-offline.json 2>/dev/null)" | tee -a out/daily-word-proof.txt; \
+  if jq -e '[.items[].id] | index("qa-fire-test-offline") | not' out/schedule-offline.json >/dev/null 2>&1; then echo "OFFLINE_FIRE_PROOF: qa offline item removed with en0 down" | tee -a out/fire-proof.txt; else echo "OFFLINE_FIRE_FAIL" | tee -a out/fire-proof.txt; fi; \
   screencapture -x out/qa-3-offline-home.png || true; \
   cliclick c:640,270; sleep 1; \
   cliclick c:640,380; sleep 3; \
