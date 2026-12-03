@@ -18,7 +18,7 @@ sleep 2
 # Read one AsyncStorage (localStorage) key from WKWebView's sqlite stores.
 lsq() {
   local key="$1" f
-  for f in "$DATA"/localstorage/*.localstorage $(find "$HOME/Library/WebKit" -name "*.localstorage" 2>/dev/null); do
+  for f in "$DATA"/localstorage/*.localstorage $(find "$HOME/Library/WebKit" "$HOME/Library/Containers" -name "*.localstorage" 2>/dev/null); do
     [ -f "$f" ] || continue
     rm -f /tmp/lsval
     sqlite3 "$f" "SELECT writefile('/tmp/lsval', value) FROM ItemTable WHERE key='$key' LIMIT 1;" 2>/dev/null
@@ -34,7 +34,7 @@ for i in $(seq 1 180); do [ -s "$DATA/notification-schedule.json" ] && break; sl
 cp "$DATA/notification-schedule.json" out/schedule-synced.json 2>/dev/null || echo NO_SCHED_FILE
 jq '{count:(.items|length), types:([.items[].type]|unique)}' out/schedule-synced.json 2>/dev/null || true
 # debug: show which localstorage stores exist (validates the lsq paths)
-find "$HOME/Library/WebKit" "$DATA" -name "*.localstorage" 2>/dev/null | head -10 | tee out/localstorage-files.txt
+{ find "$HOME/Library/WebKit" "$HOME/Library/Containers" "$DATA" -name "*.localstorage*" 2>/dev/null | head -20; echo "--- dirs:"; find "$HOME/Library/WebKit" "$HOME/Library/Containers" -maxdepth 4 -type d -name "LocalStorage" 2>/dev/null | head; } | tee out/localstorage-files.txt
 
 # --- audio download: storage-based completion, cap 150 min ---
 for i in $(seq 1 150); do

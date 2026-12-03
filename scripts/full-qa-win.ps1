@@ -28,7 +28,7 @@ const http = require('http');
 const WebSocket = require(process.env.CDP_WS_PATH || 'ws');
 const expr = process.argv[2];
 const awaitP = process.argv.includes('--await');
-http.get('http://localhost:9222/json', res => {
+http.get('http://127.0.0.1:9222/json', res => {
   let b=''; res.on('data', c=>b+=c); res.on('end', () => {
     const pages = JSON.parse(b).filter(t => t.type === 'page' && t.url.startsWith('http'));
     if (!pages.length) { console.log('NO_PAGE'); process.exit(2); }
@@ -61,6 +61,7 @@ function CacheCount {
 }
 
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS += " --remote-debugging-address=127.0.0.1"
 Start-Process $exe
 $deadline = (Get-Date).AddMinutes(15)
 while ((Get-Date) -lt $deadline) { if (Test-Path (Join-Path $DATA "notification-schedule.json")) { break }; Start-Sleep 5 }
