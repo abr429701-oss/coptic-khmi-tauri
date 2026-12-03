@@ -28,7 +28,7 @@ ip link set lo up
 exec env DISPLAY="$DISPLAY" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" WEBKIT_DISABLE_DMABUF_RENDERER=1 "$GITHUB_WORKSPACE/coptic-dictionary-linux"
 EOF4
 chmod +x /tmp/offline-launch.sh
-sudo unshare -n /tmp/offline-launch.sh > out/app.log 2>&1 &
+unshare -Urn /tmp/offline-launch.sh > out/app.log 2>&1 &
 APP=$!
 sleep 60
 cp "$DATA/notification-schedule.json" out/schedule-after.json 2>/dev/null || true
