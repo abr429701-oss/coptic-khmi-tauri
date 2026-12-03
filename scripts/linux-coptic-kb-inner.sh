@@ -1,7 +1,7 @@
 #!/bin/bash
 set -x
 ./coptic-dictionary-linux &
-sleep 35
+sleep 75
 scrot out/ck-0-home.png
 xdotool mousemove 87 262 click 1
 sleep 2
