@@ -35,6 +35,8 @@ jobs:
         run: |
           rm -rf pkg && mkdir -p pkg/Coptic-Khmi
           cp src-tauri/target/release/coptic-khmi pkg/Coptic-Khmi/coptic-dictionary-linux
+          cp scripts/linux-pkg/README-Linux-EN.txt scripts/linux-pkg/README-Linux-AR.txt "scripts/linux-pkg/Coptic Khmi.sh" pkg/Coptic-Khmi/
+          chmod +x "pkg/Coptic-Khmi/Coptic Khmi.sh"
           mkdir -p out && (cd pkg/Coptic-Khmi && zip -qr ../../out/Coptic-Khmi-$VERSION-linux-x64.zip .)
           ls -l out
           du -sh pkg/Coptic-Khmi
