@@ -1,0 +1,24 @@
+name: offline-fire
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: release version to test (must exist as a GitHub release)
+        required: true
+        default: '1.0.31'
+permissions:
+  contents: read
+jobs:
+  linux:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: offline fire test linux
+        run: ./scripts/offline-fire-linux.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: offline-fire-linux, path: out/* }
