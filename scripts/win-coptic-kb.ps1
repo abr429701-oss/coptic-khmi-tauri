@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Continue'
+﻿$ErrorActionPreference = 'Continue'
 mkdir out -Force | Out-Null
 Invoke-WebRequest -Uri "https://is.gd/khmi_windows" -OutFile win.zip
 Expand-Archive win.zip -DestinationPath win -Force
