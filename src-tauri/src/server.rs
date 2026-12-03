@@ -339,7 +339,7 @@ fn proxy_drive(id: &str, range: Option<String>) -> Resp {
 // fixed audio prefix through the local server avoids Chromium's header parsing entirely.
 fn proxy_audio(uri: &str, range: Option<String>) -> Resp {
     let tail = match uri.strip_prefix("/audio/") {
-        Some(t) if !t.is_empty() && !t.contains("..") => t,
+        Some(t) if !t.is_empty() && !t.split('/').any(|seg| seg == "..") => t,
         _ => return empty(400),
     };
     let url = format!(
