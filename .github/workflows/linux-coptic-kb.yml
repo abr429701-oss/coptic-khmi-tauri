@@ -1,6 +1,7 @@
 name: linux-coptic-kb
 on: [workflow_dispatch]
-permissions: {}
+permissions:
+  contents: read
 jobs:
   coptickb:
     runs-on: ubuntu-latest
