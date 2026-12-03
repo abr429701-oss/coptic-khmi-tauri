@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   linux:
+    timeout-minutes: 240
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ github.event.inputs.version }}
@@ -22,6 +23,7 @@ jobs:
         if: always()
         with: { name: full-qa-linux, path: out/* }
   mac:
+    timeout-minutes: 240
     runs-on: macos-latest
     env:
       VERSION: ${{ github.event.inputs.version }}
@@ -34,6 +36,7 @@ jobs:
         if: always()
         with: { name: full-qa-mac, path: out/* }
   win:
+    timeout-minutes: 240
     runs-on: windows-latest
     env:
       VERSION: ${{ github.event.inputs.version }}
