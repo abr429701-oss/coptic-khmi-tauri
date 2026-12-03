@@ -1,0 +1,38 @@
+name: mac-coptic-kb
+on: [workflow_dispatch]
+permissions: {}
+jobs:
+  coptickb:
+    runs-on: macos-latest
+    steps:
+      - name: install via the published one-liner
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/abr429701-oss/coptic-khmi-updates/main/install-mac.sh | sh
+          sleep 15
+          xattr "/Applications/Coptic Khmi.app" || true
+      - name: install cliclick
+        run: brew install cliclick
+      - name: coptic keyboard repro
+        run: |
+          mkdir -p out
+          pkill -f CoreServicesUIAgent 2>/dev/null || true
+          pkill -f "Coptic Khmi" 2>/dev/null || true
+          sleep 2
+          open "/Applications/Coptic Khmi.app"
+          sleep 25
+          screencapture -x out/ck-0-home.png || true
+          cliclick c:82,323
+          sleep 2
+          screencapture -x out/ck-1-keyboard.png || true
+          cliclick c:44,577
+          sleep 1
+          cliclick c:384,577
+          sleep 1
+          cliclick c:809,509
+          sleep 1
+          cliclick c:469,577
+          sleep 1
+          screencapture -x out/ck-2-typed.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-coptic-kb, path: out/* }

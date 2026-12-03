@@ -1,0 +1,14 @@
+name: win-coptic-kb
+on: [workflow_dispatch]
+permissions: {}
+jobs:
+  coptickb:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: coptic keyboard repro
+        shell: powershell
+        run: ./scripts/win-coptic-kb.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: win-coptic-kb, path: out/* }
