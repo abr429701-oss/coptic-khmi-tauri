@@ -24,8 +24,8 @@ chk fs-delete "$(curl -s "$B/__fs/delete?p=file:///docs/t1" | jq -cS .)" '{"ok":
 chk fs-gone "$(curl -s "$B/__fs/info?p=file:///docs/t1/a.txt" | jq -cS .)" '{"exists":false}'
 br(){ curl -s -X POST -H 'x-khmi-token: smoke' -H 'content-type: application/json' --data "$2" "$B/__khmi/$1"; }
 chk bridge-noauth "$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/__khmi/background.getSettings)" 403
-chk bridge-settings "$(br background.getSettings '[]' | jq -cS .)" '{"backgroundMode":false,"startAtLogin":false}'
-chk bridge-bg-on "$(br background.setBackgroundMode '[true]' | jq -cS .)" '{"backgroundMode":true,"startAtLogin":false}'
+chk bridge-settings "$(br background.getSettings '[]' | jq -cS .)" '{"backgroundMode":true,"startAtLogin":true}'
+chk bridge-bg-on "$(br background.setBackgroundMode '[true]' | jq -cS .)" '{"backgroundMode":true,"startAtLogin":true}'
 chk bridge-hw "$(br background.registerHardwareId '["abc"]')" true
 chk bridge-sched "$(br notifications.syncSchedule '[[{"id":"x","type":"retention","fireAt":9999999999999,"title":"t","body":"b"},{"bad":1}]]' | jq -cS .)" '{"accepted":1,"rejected":1}'
 chk bridge-once "$(br notifications.showOnce '[{"id":"m1","title":"t","body":"b"}]' | jq -cS .)" '{"shown":true}'

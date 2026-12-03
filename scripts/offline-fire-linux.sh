@@ -28,6 +28,7 @@ ip link set lo up
 exec env DISPLAY="$DISPLAY" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" WEBKIT_DISABLE_DMABUF_RENDERER=1 "$GITHUB_WORKSPACE/coptic-dictionary-linux"
 EOF4
 chmod +x /tmp/offline-launch.sh
+sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true
 unshare -Urn /tmp/offline-launch.sh > out/app.log 2>&1 &
 APP=$!
 sleep 60
