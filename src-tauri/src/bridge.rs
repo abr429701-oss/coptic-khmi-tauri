@@ -89,7 +89,7 @@ pub fn init_background(background_arg: bool) {
     let settings_file = data.join("background-settings.json");
     let cursor_file = data.join("notification-cursors.json");
     let sched_file = data.join("notification-schedule.json");
-    let mut settings = json!({ "backgroundMode": false, "startAtLogin": false });
+    let mut settings = json!({ "backgroundMode": true, "startAtLogin": true });
     if let Ok(t) = fs::read_to_string(&settings_file) {
         if let Ok(Value::Object(o)) = serde_json::from_str::<Value>(&t) {
             for (k, v) in o {
