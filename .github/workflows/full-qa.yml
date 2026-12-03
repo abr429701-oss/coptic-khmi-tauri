@@ -1,0 +1,48 @@
+name: full-qa
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: release version to QA (must exist as a GitHub release)
+        required: true
+        default: '1.0.29'
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: full qa linux
+        run: ./scripts/full-qa-linux.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: full-qa-linux, path: out/* }
+  mac:
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: full qa mac
+        run: ./scripts/full-qa-mac.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: full-qa-mac, path: out/* }
+  win:
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: full qa windows
+        shell: powershell
+        run: ./scripts/full-qa-win.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: full-qa-win, path: out/* }
