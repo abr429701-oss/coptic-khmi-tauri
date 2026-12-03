@@ -79,7 +79,7 @@ exec env DISPLAY="$DISPLAY" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
 EOF2
 chmod +x /tmp/offline-launch.sh
 sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true
-unshare -Urn /tmp/offline-launch.sh > out/app-3.log 2>&1 &
+unshare -U --map-user=$(id -u) -n /tmp/offline-launch.sh > out/app-3.log 2>&1 &
 APP=$!
 sleep 55
 echo "offline audio_index: $(audio_done)" | tee out/offline-count.txt

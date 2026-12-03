@@ -29,7 +29,7 @@ exec env DISPLAY="$DISPLAY" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
 EOF4
 chmod +x /tmp/offline-launch.sh
 sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true
-unshare -Urn /tmp/offline-launch.sh > out/app.log 2>&1 &
+unshare -U --map-user=$(id -u) -n /tmp/offline-launch.sh > out/app.log 2>&1 &
 APP=$!
 sleep 60
 cp "$DATA/notification-schedule.json" out/schedule-after.json 2>/dev/null || true
