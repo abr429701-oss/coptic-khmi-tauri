@@ -94,6 +94,7 @@ function AudioState {
 function CacheCount {
   $r = CdpEval "(async()=>{try{const c=await caches.open('coptic-audio-v4');return (await c.keys()).length}catch(e){return -1}})()" -Await
   try { return [int]$r } catch { return -1 }
+}
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222 --remote-debugging-address=127.0.0.1"
 Start-Process $exe
 $deadline = (Get-Date).AddMinutes(15)
