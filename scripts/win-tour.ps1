@@ -101,6 +101,13 @@ $deadline = (Get-Date).AddMinutes(15)
 while ((Get-Date) -lt $deadline) { if (Test-Path (Join-Path $DATA "notification-schedule.json")) { break }; Start-Sleep 5 }
 Start-Sleep 10
 $ok = $false
+Full; Start-Sleep 3; Full; Start-Sleep 3
+Set-Content out\dl-timeline.txt ""
+$DL0 = Get-Date
+$dlrec = Start-Process $ffm -ArgumentList "-y -f gdigrab -framerate 5 -video_size 1920x1080 -i desktop -c:v libx264 -preset ultrafast -crf 26 -pix_fmt yuv420p -movflags frag_keyframe+empty_moov out\dl.mp4" -PassThru -RedirectStandardError out\dl-rec.log -WindowStyle Hidden
+Start-Sleep 3
+CT 1884 108; Start-Sleep 2; CT 150 208; Start-Sleep 3
+Shot "s-00a-dlsheet"
 $CAP = if ($PROBE) { 0 } elseif ($env:CAP_MIN) { [int]$env:CAP_MIN } else { 45 }
 for ($m=1; $m -le $CAP; $m++) {
   $st = AudioState
@@ -110,7 +117,13 @@ for ($m=1; $m -le $CAP; $m++) {
 }
 $st = AudioState
 if ($ok) { "AUDIO_COMPLETE audio_index=$($st.ai) pending=$($st.pq)" | Tee-Object out\audio-complete.txt } else { "AUDIO_INCOMPLETE last=$($st.ai) pending=$($st.pq)" | Tee-Object out\audio-complete.txt }
-Full; Start-Sleep 3; Full; Start-Sleep 3
+Add-Content out\dl-timeline.txt ("dl_secs=" + [int]((Get-Date) - $DL0).TotalSeconds)
+Shot "s-00b-dl-end"
+Start-Sleep 3
+Stop-Process -Id $dlrec.Id -ErrorAction SilentlyContinue
+Start-Sleep 3
+CT 36 276; Start-Sleep 3
+Full; Start-Sleep 3
 Shot "s-00-home"
 Set-Content out\timeline.txt ""
 $T0 = Get-Date
