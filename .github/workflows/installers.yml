@@ -1,0 +1,168 @@
+name: installers
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: version
+        default: '1.0.34'
+permissions:
+  contents: read
+env:
+  VERSION: ${{ github.event.inputs.version }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build deb and appimage
+        run: |
+          sudo apt-get update -y >/dev/null
+          sudo apt-get install -y imagemagick xvfb scrot libwebkit2gtk-4.1-0 libgtk-3-0 libayatana-appindicator3-1 desktop-file-utils >/dev/null
+          mkdir -p out stage
+          gh release download "v$VERSION" --repo abr429701-oss/coptic-khmi-tauri --pattern "*linux-x64.zip" -O linux.zip --clobber
+          unzip -o linux.zip -d stage
+          chmod +x stage/coptic-dictionary-linux
+          convert icon.png -resize 512x512 icon512.png
+          # ---- deb
+          D=debroot
+          mkdir -p $D/DEBIAN $D/opt/coptic-khmi $D/usr/bin $D/usr/share/applications $D/usr/share/icons/hicolor/512x512/apps
+          cp stage/coptic-dictionary-linux $D/opt/coptic-khmi/
+          cp icon512.png $D/usr/share/icons/hicolor/512x512/apps/coptic-khmi.png
+          ln -s /opt/coptic-khmi/coptic-dictionary-linux $D/usr/bin/coptic-khmi
+          cat > $D/usr/share/applications/coptic-khmi.desktop <<DT
+          [Desktop Entry]
+          Type=Application
+          Name=Coptic Khmi
+          Comment=Coptic dictionary with audio
+          Exec=/opt/coptic-khmi/coptic-dictionary-linux
+          Icon=coptic-khmi
+          Terminal=false
+          Categories=Education;Languages;
+          DT
+          sed -i 's/^          //' $D/usr/share/applications/coptic-khmi.desktop
+          SIZE=$(du -sk $D/opt | cut -f1)
+          cat > $D/DEBIAN/control <<CT
+          Package: coptic-khmi
+          Version: $VERSION
+          Section: education
+          Priority: optional
+          Architecture: amd64
+          Installed-Size: $SIZE
+          Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libayatana-appindicator3-1
+          Maintainer: Coptic Khmi <noreply@example.invalid>
+          Description: Coptic Khmi, the talking Coptic dictionary
+           Search Coptic words, learn Coptic, read the Bible, practise with games, and listen offline.
+          CT
+          sed -i 's/^          //' $D/DEBIAN/control
+          dpkg-deb --root-owner-group --build $D out/Coptic-Khmi-$VERSION-linux-amd64.deb
+          # ---- AppImage
+          A=AppDir
+          mkdir -p $A/usr/bin
+          cp stage/coptic-dictionary-linux $A/usr/bin/
+          cp icon512.png $A/coptic-khmi.png
+          cp debroot/usr/share/applications/coptic-khmi.desktop $A/coptic-khmi.desktop
+          sed -i 's#^Exec=.*#Exec=coptic-dictionary-linux#' $A/coptic-khmi.desktop
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/coptic-dictionary-linux" "$@"\n' > $A/AppRun
+          chmod +x $A/AppRun
+          curl -sL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run $A out/Coptic-Khmi-$VERSION-linux-x86_64.AppImage
+          ls -l out
+          desktop-file-validate $D/usr/share/applications/coptic-khmi.desktop || true
+          dpkg-deb -I out/*.deb
+      - name: verify deb
+        run: |
+          sudo apt-get install -y ./out/Coptic-Khmi-$VERSION-linux-amd64.deb 2>&1 | tail -5
+          dpkg -L coptic-khmi | tee out/deb-files.txt
+          which coptic-khmi
+          export HOME=$RUNNER_TEMP/h1; mkdir -p $HOME
+          xvfb-run -a -s "-screen 0 1400x1000x24" bash -c 'coptic-khmi > out/deb-run.log 2>&1 & P=$!; sleep 25; scrot out/deb-shot.png; if kill -0 $P 2>/dev/null; then echo DEB_RUNNING > out/deb-verify.txt; else echo DEB_DIED > out/deb-verify.txt; fi; kill $P'
+          cat out/deb-verify.txt
+          sudo apt-get remove -y coptic-khmi >/dev/null
+      - name: verify appimage
+        run: |
+          export HOME=$RUNNER_TEMP/h2; mkdir -p $HOME
+          chmod +x out/*.AppImage
+          xvfb-run -a -s "-screen 0 1400x1000x24" bash -c 'APPIMAGE_EXTRACT_AND_RUN=1 ./out/Coptic-Khmi-'$VERSION'-linux-x86_64.AppImage > out/appimage-run.log 2>&1 & P=$!; sleep 25; scrot out/appimage-shot.png; if kill -0 $P 2>/dev/null; then echo APPIMAGE_RUNNING > out/appimage-verify.txt; else echo APPIMAGE_DIED > out/appimage-verify.txt; fi; kill $P'
+          cat out/appimage-verify.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: installers-linux, path: out/* }
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build nsis
+        shell: powershell
+        run: |
+          mkdir out, stage -Force | Out-Null
+          choco install nsis -y --no-progress 2>&1 | Select-Object -Last 2
+          gh release download "v$env:VERSION" --repo abr429701-oss/coptic-khmi-tauri --pattern "*win-x64.zip" -O win.zip --clobber
+          Expand-Archive win.zip -DestinationPath winx -Force
+          Copy-Item "winx\Coptic Khmi-win32-x64\Coptic Khmi.exe" "scripts\win\Coptic Khmi.exe"
+          pip install pillow 2>&1 | Select-Object -Last 1
+          python -c "from PIL import Image; im=Image.open('icon.png').convert('RGBA'); im.save('scripts/win/icon.ico', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
+          Push-Location scripts\win
+          & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
+          Pop-Location
+          Move-Item "scripts\win\Coptic-Khmi-$env:VERSION-win-x64-setup.exe" out\
+          Get-ChildItem out | Format-Table Name, Length
+      - name: verify install
+        shell: powershell
+        run: |
+          $setup = (Resolve-Path "out\Coptic-Khmi-$env:VERSION-win-x64-setup.exe").Path
+          $p = Start-Process $setup -ArgumentList "/S" -Wait -PassThru
+          "setup exit: $($p.ExitCode)" | Tee-Object out\win-verify.txt
+          $exe = "C:\Program Files\Coptic Khmi\Coptic Khmi.exe"
+          "exe exists: $(Test-Path $exe)" | Tee-Object out\win-verify.txt -Append
+          "uninstall key: $(Test-Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CopticKhmi')" | Tee-Object out\win-verify.txt -Append
+          "start menu: $(Test-Path 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Coptic Khmi\Coptic Khmi.lnk')" | Tee-Object out\win-verify.txt -Append
+          Start-Process $exe
+          Start-Sleep 30
+          "running: $([bool](Get-Process -Name 'Coptic Khmi' -ErrorAction SilentlyContinue))" | Tee-Object out\win-verify.txt -Append
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $bmp.Save("out\win-shot.png")
+          Stop-Process -Name "Coptic Khmi" -Force -ErrorAction SilentlyContinue
+          & "C:\Program Files\Coptic Khmi\Uninstall.exe" /S
+          Start-Sleep 5
+          "after uninstall exe exists: $(Test-Path $exe)" | Tee-Object out\win-verify.txt -Append
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: installers-windows, path: out/* }
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build dmg
+        run: |
+          mkdir -p out
+          for arch in arm64 x64; do
+            gh release download "v$VERSION" --repo abr429701-oss/coptic-khmi-tauri --pattern "*mac-$arch.zip" -O mac-$arch.zip --clobber
+            rm -rf x-$arch dmg-$arch && mkdir x-$arch dmg-$arch
+            ditto -x -k mac-$arch.zip x-$arch
+            ls x-$arch
+            cp -R "x-$arch/Coptic Khmi.app" dmg-$arch/
+            ln -s /Applications dmg-$arch/Applications
+            hdiutil create -volname "Coptic Khmi" -srcfolder dmg-$arch -ov -format UDZO "out/Coptic-Khmi-$VERSION-mac-$arch.dmg"
+          done
+          ls -l out
+      - name: verify dmg (arm64 runner)
+        run: |
+          ARCH=$(uname -m); echo "runner arch $ARCH" | tee out/mac-verify.txt
+          if [ "$ARCH" = arm64 ]; then A=arm64; else A=x64; fi
+          hdiutil attach "out/Coptic-Khmi-$VERSION-mac-$A.dmg" -nobrowse -mountpoint /Volumes/KhmiTest | tee -a out/mac-verify.txt
+          ls /Volumes/KhmiTest | tee -a out/mac-verify.txt
+          rm -rf "/Applications/Coptic Khmi.app"
+          cp -R "/Volumes/KhmiTest/Coptic Khmi.app" /Applications/
+          hdiutil detach /Volumes/KhmiTest
+          codesign -dv "/Applications/Coptic Khmi.app" 2>&1 | tee -a out/mac-verify.txt
+          spctl --assess -vv "/Applications/Coptic Khmi.app" 2>&1 | tee -a out/mac-verify.txt || true
+          open -a "/Applications/Coptic Khmi.app"
+          sleep 25
+          pgrep -fl "Coptic Khmi" | tee -a out/mac-verify.txt
+          screencapture -x out/mac-shot.png || true
+          pkill -f "Coptic Khmi" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: installers-macos, path: out/* }
