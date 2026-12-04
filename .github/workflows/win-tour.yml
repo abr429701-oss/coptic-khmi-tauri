@@ -1,0 +1,32 @@
+name: win-tour
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: version
+        default: '1.0.34'
+      cap_min:
+        description: max minutes to wait for the audio download
+        default: '45'
+      probe:
+        description: 1 = skip audio wait, calibration only
+        default: '0'
+permissions:
+  contents: read
+jobs:
+  win:
+    timeout-minutes: 90
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      CAP_MIN: ${{ github.event.inputs.cap_min }}
+      PROBE: ${{ github.event.inputs.probe }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: tour
+        shell: powershell
+        run: ./scripts/win-tour.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: win-tour, path: out/* }
