@@ -31,7 +31,8 @@ for i in $(seq 1 $CAP); do
 done
 [ "$OK" = 1 ] || { echo "AUDIO_INCOMPLETE last=$a" | tee out/audio-complete.txt; }
 osascript -e 'tell application "Coptic Khmi" to activate' || true
-sleep 4
+sleep 30
+screencapture -x out/pre-home.png
 : > out/timeline.txt
 START=$(date +%s)
 beat() { echo "$(( $(date +%s) - START )) $1" >> out/timeline.txt; }
@@ -78,9 +79,10 @@ open -a Safari "https://www.google.com" 2>/dev/null || true
 sleep 8
 beat reopen
 osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1 || true
-cliclick kd:cmd t:q ku:cmd; sleep 3
+sleep 1
+cliclick kd:cmd t:q ku:cmd; sleep 2
 open "Coptic Khmi.app"
-sleep 16
+sleep 18
 beat offline_sheet
 cliclick c:43,107; sleep 5
 beat offline_label
