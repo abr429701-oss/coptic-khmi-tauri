@@ -1,0 +1,14 @@
+name: mac-res
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    timeout-minutes: 20
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/mac-res.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-res, path: out/* }
