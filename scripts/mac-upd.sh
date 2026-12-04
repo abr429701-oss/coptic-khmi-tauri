@@ -8,7 +8,7 @@ displayplacer "id:$ID res:1920x1080 hz:60 color_depth:7 enabled:true scaling:off
 sleep 3
 B=https://github.com/abr429701-oss/coptic-khmi-updates/releases/download
 mkdir -p "$HOME/khmi" && cd "$HOME/khmi"
-curl -sL -o old.zip "$B/v$OLD/Coptic-Khmi-$OLD-mac-arm64.zip"; curl -sL -o new.zip "$B/v1.0.34/Coptic-Khmi-1.0.34-mac-arm64.zip"
+curl -sL -o old.zip "$B/v$OLD/Coptic-Khmi-$OLD-mac-arm64.zip"; curl -sL -o new.zip "$B/v1.0.35/Coptic-Khmi-1.0.35-mac-arm64.zip"
 mkdir -p newref && unzip -q new.zip -d newref
 unzip -q old.zip -d app; ls -la app | tee "$GITHUB_WORKSPACE/out/old-ls.txt"
 APP=$(ls -d "$HOME/khmi/app/"*.app | head -1); echo "$APP" | tee "$GITHUB_WORKSPACE/out/app.txt"
