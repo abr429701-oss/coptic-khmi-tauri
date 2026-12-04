@@ -1,0 +1,17 @@
+name: win-install
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  win:
+    timeout-minutes: 40
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: film
+        shell: powershell
+        run: ./scripts/win-install.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: win-install, path: out/* }
