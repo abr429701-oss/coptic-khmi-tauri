@@ -39,7 +39,7 @@ screencapture -x out/pre-home.png
 : > out/timeline.txt
 START=$(date +%s)
 beat() { echo "$(( $(date +%s) - START )) $1" >> out/timeline.txt; }
-DUR=185
+DUR=215
 screencapture -V $DUR -v out/tour.mov > out/rec.log 2>&1 &
 RECPID=$!
 sleep 3
@@ -67,10 +67,10 @@ beat history
 cliclick c:1884,108; sleep 2; cliclick c:150,625; sleep 6
 beat sync
 cliclick c:1884,108; sleep 2; cliclick c:150,208; sleep 3
-cliclick c:45,105; sleep 5
+cliclick c:45,105; sleep 10
 beat confirm
 cliclick c:960,962; sleep 4
-cliclick c:1044,536; sleep 2; cliclick kp:esc; sleep 2
+cliclick c:1039,649; sleep 2; cliclick kp:esc; sleep 2
 cliclick c:36,276; sleep 2
 beat offline
 networksetup -setairportpower en0 off 2>/dev/null || true
@@ -83,14 +83,14 @@ osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1 || true
 sleep 1
 cliclick kd:cmd t:q ku:cmd; sleep 2
 open "Coptic Khmi.app"
-sleep 18
+sleep 32
 FULL
 sleep 3
 beat offline_sheet
-cliclick c:45,105; sleep 5
+cliclick c:45,105; sleep 16
 beat offline_label
-cliclick c:960,962; sleep 3
-cliclick c:1044,536; sleep 2; cliclick kp:esc; sleep 2
+cliclick c:960,962; sleep 4
+cliclick c:1039,649; sleep 2; cliclick kp:esc; sleep 2
 cliclick c:36,276; sleep 2
 beat offline_search
 cliclick c:960,324; sleep 2
