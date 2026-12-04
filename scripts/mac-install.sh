@@ -1,5 +1,6 @@
 #!/bin/bash
 # Real Mac zip install: Chrome -> short link -> zip -> Finder extract -> move to Applications -> open -> Gatekeeper -> xattr in Terminal -> open.
+command -v timeout >/dev/null 2>&1 || { command -v gtimeout >/dev/null 2>&1 && timeout(){ gtimeout "$@"; } || timeout(){ shift; "$@"; }; }
 set -x
 mkdir -p out
 brew install cliclick ffmpeg jakehilborn/jakehilborn/displayplacer 2>&1 | tail -2
