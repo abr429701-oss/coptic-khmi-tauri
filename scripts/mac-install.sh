@@ -17,7 +17,7 @@ osascript -e 'tell application "Terminal" to quit' >/dev/null 2>&1; sleep 3
 START=0
 beat() { echo "$(( $(date +%s) - START )) $1" >> out/timeline.txt; }
 shot() { screencapture -x "out/m-$1.png"; }
-DEV=1
+DEV=0
 ffmpeg -y -f avfoundation -framerate 30 -capture_cursor 1 -i "$DEV:none" -vf "scale=1920:1080,fps=30" -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -t 420 out/install.mp4 > out/rec.log 2>&1 &
 RECPID=$!
 sleep 5
