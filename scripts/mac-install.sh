@@ -84,12 +84,12 @@ sleep 6
 shot 13-gatekeeper
 sleep 3
 shot 14-gatekeeper2
-cliclick kp:esc; sleep 2
+cliclick kp:return; sleep 2
 beat gatekeeper_dismissed
 shot 15-dismissed
 ls -d "/Applications/Coptic Khmi.app" | tee out/still-there.txt
 open -a Terminal; sleep 4
-for i in 1 2 3 4 5 6; do cliclick kd:cmd t:= ku:cmd; sleep 0.4; done
+for i in 1 2 3 4 5 6; do cliclick kd:cmd,shift t:= ku:cmd,shift; sleep 0.4; done
 sleep 4
 beat terminal_open
 shot 16-terminal
