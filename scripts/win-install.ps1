@@ -75,7 +75,7 @@ mkdir $DL -Force | Out-Null
 Remove-Item "$DL\*" -Recurse -Force -ErrorAction SilentlyContinue
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep 2
-$rec = Start-Process $ffm -ArgumentList "-y -f gdigrab -framerate 30 -video_size 1920x1080 -i desktop -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -r 30 -t 420 out\install.mkv" -PassThru -RedirectStandardError out\rec.log -WindowStyle Hidden
+$rec = Start-Process $ffm -ArgumentList "-y -f gdigrab -framerate 30 -video_size 1920x1080 -i desktop -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -r 30 -flush_packets 1 -t 420 out\install.mkv" -PassThru -RedirectStandardError out\rec.log -WindowStyle Hidden
 Start-Sleep 4
 Beat start_desktop
 Shot "w01-desktop"
@@ -172,6 +172,7 @@ if ($fo) {
 Start-Sleep 3
 Shot "w17-end"
 Get-ChildItem $DL -Recurse -Depth 3 | Select-Object FullName | Out-String | Tee-Object out\tree.txt
+Start-Sleep 6
 Stop-Process -Id $rec.Id -ErrorAction SilentlyContinue
 Get-Content out\timeline.txt
 "INSTALL_WIN_PROBE_DONE"
