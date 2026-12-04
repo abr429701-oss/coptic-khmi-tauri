@@ -25,6 +25,8 @@ VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "FileDescription" "${APPNAME} Setup"
 Section "Install"
+  SetRegView 64
+  SetShellVarContext all
   SetOutPath "$INSTDIR"
   File "/oname=${APPNAME}.exe" "Coptic Khmi.exe"
   File "icon.ico"
@@ -41,6 +43,8 @@ Section "Install"
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\CopticKhmi" "NoModify" 1
 SectionEnd
 Section "Uninstall"
+  SetRegView 64
+  SetShellVarContext all
   Delete "$INSTDIR\${APPNAME}.exe"
   Delete "$INSTDIR\icon.ico"
   Delete "$INSTDIR\Uninstall.exe"
