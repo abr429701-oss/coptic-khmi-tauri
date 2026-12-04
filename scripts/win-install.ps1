@@ -58,6 +58,16 @@ function FindEl($names, $timeout=20) {
   }
   return $null
 }
+function FindLike($pat, $timeout=15) {
+  $root = [System.Windows.Automation.AutomationElement]::RootElement
+  $end = (Get-Date).AddSeconds($timeout)
+  while ((Get-Date) -lt $end) {
+    $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($e in $all) { try { $n = $e.Current.Name; if ($n -like $pat) { $r = $e.Current.BoundingRectangle; if ($r.Width -gt 0 -and $r.Y -gt 150) { return @{ x=[int]($r.X+$r.Width/2); y=[int]($r.Y+$r.Height/2); name=$n } } } } catch {} }
+    Start-Sleep 1
+  }
+  return $null
+}
 function RClick($x,$y) { [W]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 500; [W]::mouse_event(8,0,0,0,0); Start-Sleep -Milliseconds 80; [W]::mouse_event(16,0,0,0,0) }
 function DClick($x,$y) { [W]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 500; Click $x $y; Start-Sleep -Milliseconds 150; [W]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4,0,0,0,0) }
 $DL = Join-Path $env:USERPROFILE "Downloads"
@@ -65,7 +75,7 @@ mkdir $DL -Force | Out-Null
 Remove-Item "$DL\*" -Recurse -Force -ErrorAction SilentlyContinue
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep 2
-$rec = Start-Process $ffm -ArgumentList "-y -f gdigrab -framerate 30 -video_size 1920x1080 -i desktop -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -t 420 out\install.mp4" -PassThru -RedirectStandardError out\rec.log -WindowStyle Hidden
+$rec = Start-Process $ffm -ArgumentList "-y -f gdigrab -framerate 30 -video_size 1920x1080 -i desktop -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -r 30 -t 420 out\install.mkv" -PassThru -RedirectStandardError out\rec.log -WindowStyle Hidden
 Start-Sleep 4
 Beat start_desktop
 Shot "w01-desktop"
@@ -121,14 +131,14 @@ if ($f) {
   }
 }
 Start-Sleep 2
-$fo = FindEl @("Coptic-Khmi-win32-x64") 10
+$fo = FindLike "*win32-x64*" 15
 "folder: $($fo | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt -Append
 if ($fo) {
   Click $fo.x $fo.y; Start-Sleep 1
   Keys "{ENTER}"; Start-Sleep 4
   Beat folder_open
   Shot "w12-folder"
-  $ex = FindEl @("Coptic Khmi.exe","Coptic Khmi") 10
+  $ex = FindLike "Coptic Khmi*.exe" 15; if (-not $ex) { $ex = FindLike "Coptic Khmi" 5 }
   "exe: $($ex | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt -Append
   if ($ex) {
     Click $ex.x $ex.y; Start-Sleep 2
@@ -146,7 +156,7 @@ if ($fo) {
 }
 Start-Sleep 3
 Shot "w17-end"
-Get-ChildItem $DL -Recurse -Depth 2 | Select-Object FullName | Out-String | Tee-Object out\tree.txt
+Get-ChildItem $DL -Recurse -Depth 3 | Select-Object FullName | Out-String | Tee-Object out\tree.txt
 Stop-Process -Id $rec.Id -ErrorAction SilentlyContinue
 Get-Content out\timeline.txt
 "INSTALL_WIN_PROBE_DONE"
