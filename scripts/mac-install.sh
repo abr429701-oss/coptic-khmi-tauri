@@ -1,5 +1,5 @@
 #!/bin/bash
-# Real Mac zip install: Safari -> short link -> download (auto-unzip) -> Finder move to Applications -> open -> Gatekeeper -> xattr in Terminal -> open.
+# Real Mac zip install: Chrome -> short link -> zip -> Finder extract -> move to Applications -> open -> Gatekeeper -> xattr in Terminal -> open.
 set -x
 mkdir -p out
 brew install cliclick ffmpeg jakehilborn/jakehilborn/displayplacer 2>&1 | tail -2
@@ -10,101 +10,104 @@ LINK="https://is.gd/khmi_mac_m1"
 pkill -f "Coptic Khmi" 2>/dev/null || true
 rm -rf "$HOME/Downloads"/* "/Applications/Coptic Khmi.app" 2>/dev/null
 mkdir -p "$HOME/Downloads"
+# warm up Terminal off-camera (first launch is slow on the runner)
+osascript -e 'tell application "Terminal" to do script ""' >/dev/null 2>&1; sleep 15
+osascript -e 'tell application "Terminal" to quit' >/dev/null 2>&1; sleep 3
 : > out/timeline.txt
 START=0
 beat() { echo "$(( $(date +%s) - START )) $1" >> out/timeline.txt; }
 shot() { screencapture -x "out/m-$1.png"; }
-ffmpeg -f avfoundation -list_devices true -i "" 2>&1 | grep -iE "capture screen|avfoundation" | tee out/ffdev.txt
-DEV=$(grep -iE "Capture screen 0" out/ffdev.txt | head -1 | sed -E 's/.*\[([0-9]+)\] Capture screen 0.*/\1/')
-[ -z "$DEV" ] && DEV=1
-echo "dev=$DEV"
-# hide desktop clutter, quiet dock
-osascript -e 'tell application "System Events" to set autohide of dock preferences to true' 2>/dev/null || true
-ffmpeg -y -f avfoundation -framerate 30 -capture_cursor 1 -i "$DEV:none" -vf "scale=1920:1080,fps=30" -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -t 360 out/install.mp4 > out/rec.log 2>&1 &
+DEV=1
+ffmpeg -y -f avfoundation -framerate 30 -capture_cursor 1 -i "$DEV:none" -vf "scale=1920:1080,fps=30" -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -t 420 out/install.mp4 > out/rec.log 2>&1 &
 RECPID=$!
 sleep 5
 START=$(date +%s)
 beat start
 shot 01-desktop
-open -a Safari "https://github.com/abr429701-oss/coptic-khmi-updates/releases/tag/v1.0.34"
-sleep 25
-osascript -e 'tell application "Safari" to activate'; sleep 1
-beat safari_open
-shot 02-safari
+open -na "Google Chrome" --args --user-data-dir=/tmp/chr --no-first-run --no-default-browser-check --disable-features=Translate --start-maximized "https://github.com/abr429701-oss/coptic-khmi-updates/releases/tag/v1.0.34"
+sleep 20
+osascript -e 'tell application "Google Chrome" to activate'; sleep 2
+beat browser_open
+shot 02-chrome
 cliclick kd:cmd t:l ku:cmd; sleep 1
 beat type_link
 cliclick -w 90 t:"$LINK"; sleep 1
 shot 03-typed
 cliclick kp:return
-sleep 5
-beat allow_dialog
+sleep 6
+beat download_started
 shot 04-after-enter
-sleep 3
-cliclick kp:return
-sleep 3
-shot 04b-after-allow
-for i in $(seq 1 60); do ls "$HOME/Downloads" | grep -qE "\.app$" && break; sleep 2; done
+for i in $(seq 1 40); do ls "$HOME/Downloads" | grep -qE "\.zip$" && break; sleep 2; done
 ls -la "$HOME/Downloads" | tee out/downloads-ls.txt
-sleep 4
 beat downloaded
 shot 05-downloaded
-ls "$HOME/Downloads"/*.app >/dev/null 2>&1 || { echo "NO APP IN DOWNLOADS"; ls -laR "$HOME/Downloads" | head; kill -INT $RECPID; wait $RECPID; exit 0; }
-ls -laR "$HOME/Downloads" | head -30 | tee out/downloads-tree.txt
-# Finder: show Downloads
+ls "$HOME/Downloads"/*.zip >/dev/null 2>&1 || { echo "NO ZIP"; kill -INT $RECPID; wait $RECPID; exit 0; }
+sleep 3
+osascript -e 'tell application "Google Chrome" to quit'; sleep 2
+# Finder: show Downloads, extract zip
 open "$HOME/Downloads"; sleep 4
-osascript -e 'tell application "Finder" to activate'; sleep 1
+osascript -e 'tell application "Finder" to activate' -e 'tell application "Finder" to set bounds of front window to {200,120,1720,900}'; sleep 2
 beat finder_downloads
 shot 06-finder
+ZIP=$(ls "$HOME/Downloads"/*.zip | head -1)
+osascript -e "tell application \"Finder\" to select (POSIX file \"$ZIP\" as alias)"; sleep 2
+beat zip_selected
+shot 07-zip-selected
+cliclick kd:cmd t:o ku:cmd
+sleep 8
+beat extracted
+shot 08-extracted
+ls -la "$HOME/Downloads" | tee out/downloads-after.txt
 APP=$(ls -d "$HOME/Downloads"/*.app 2>/dev/null | head -1)
 echo "app=$APP"
+[ -z "$APP" ] && { kill -INT $RECPID; wait $RECPID; exit 0; }
 osascript -e "tell application \"Finder\" to select (POSIX file \"$APP\" as alias)"; sleep 2
-shot 07-selected
+shot 09-app-selected
 cliclick kd:cmd t:c ku:cmd; sleep 1
 cliclick kd:cmd,shift t:a ku:cmd,shift; sleep 3
-shot 08-applications
+shot 10-applications
 cliclick kd:cmd,alt t:v ku:cmd,alt; sleep 4
 beat moved_to_applications
-shot 09-moved
+shot 11-moved
 ls -d "/Applications/Coptic Khmi.app" | tee out/moved.txt
 xattr "/Applications/Coptic Khmi.app" | tee out/xattr-before.txt
 osascript -e 'tell application "Finder" to select (POSIX file "/Applications/Coptic Khmi.app" as alias)'; sleep 2
-shot 10-select-app
+shot 12-select-app
 cliclick kd:cmd t:o ku:cmd
 beat double_click_open
 sleep 6
-shot 11-gatekeeper
-sleep 4
-shot 12-gatekeeper2
-curl -s --max-time 3 -o /dev/null -w "serving=%{http_code}\n" http://127.0.0.1:47839/ | tee out/serving-before.txt
-echo "--- procs"; pgrep -fl "Coptic Khmi" | tee out/procs-before.txt
-cliclick kp:return; sleep 2
-beat gatekeeper_dismissed
-shot 13-dismissed
-osascript -e 'tell application "Terminal" to activate' -e 'tell application "Terminal" to do script ""'
+shot 13-gatekeeper
 sleep 3
-cliclick kd:cmd t:+ ku:cmd; sleep 0.5; cliclick kd:cmd t:+ ku:cmd; sleep 0.5; cliclick kd:cmd t:+ ku:cmd; sleep 1
+shot 14-gatekeeper2
+cliclick kp:esc; sleep 2
+beat gatekeeper_dismissed
+shot 15-dismissed
+ls -d "/Applications/Coptic Khmi.app" | tee out/still-there.txt
+osascript -e 'tell application "Terminal" to activate' -e 'tell application "Terminal" to do script ""' -e 'tell application "Terminal" to set bounds of front window to {100,100,1820,700}' -e 'tell application "Terminal" to set font size of current settings of front window to 26'
+sleep 4
 beat terminal_open
-shot 14-terminal
+shot 16-terminal
 cliclick -w 110 t:'xattr -dr com.apple.quarantine "/Applications/Coptic Khmi.app"'
-sleep 1.5
-shot 15-typed
-cliclick kp:return; sleep 2
+sleep 2
+shot 17-typed
+cliclick kp:return; sleep 3
 beat xattr_done
 xattr "/Applications/Coptic Khmi.app" | tee out/xattr-after.txt
-shot 16-after-xattr
+shot 18-after-xattr
 osascript -e 'tell application "Finder" to activate'; sleep 2
 osascript -e 'tell application "Finder" to select (POSIX file "/Applications/Coptic Khmi.app" as alias)'; sleep 2
 cliclick kd:cmd t:o ku:cmd
 beat open_again
-for i in $(seq 1 30); do sleep 2; curl -s --max-time 2 -o /dev/null http://127.0.0.1:47839/ && break; done
+for i in $(seq 1 40); do sleep 2; curl -s --max-time 2 -o /dev/null http://127.0.0.1:47839/ && break; done
 beat app_serving
-shot 17-launch
-sleep 8
-osascript -e 'tell application "Coptic Khmi" to activate'; sleep 3
+shot 19-launch
+sleep 6
+osascript -e 'tell application "System Events" to tell process "Coptic Khmi" to set position of window 1 to {0,25}' -e 'tell application "System Events" to tell process "Coptic Khmi" to set size of window 1 to {1920,1055}'
+sleep 3
 beat app_up
-shot 18-app
-sleep 15
-shot 19-app2
+shot 20-app
+sleep 12
+shot 21-app2
 beat end
 sleep 3
 kill -INT $RECPID 2>/dev/null; wait $RECPID 2>/dev/null
