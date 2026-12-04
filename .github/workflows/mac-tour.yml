@@ -1,0 +1,27 @@
+name: mac-tour
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: version
+        default: '1.0.34'
+      cap_min:
+        description: max minutes to wait for the audio download
+        default: '45'
+permissions:
+  contents: read
+jobs:
+  mac:
+    timeout-minutes: 80
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      CAP_MIN: ${{ github.event.inputs.cap_min }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: tour
+        run: ./scripts/mac-tour.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-tour, path: out/* }
