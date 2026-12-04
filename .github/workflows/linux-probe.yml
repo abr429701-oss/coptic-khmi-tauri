@@ -1,0 +1,23 @@
+name: linux-probe
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: version
+        default: '1.0.34'
+permissions:
+  contents: read
+jobs:
+  linux:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: ./scripts/linux-probe.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: linux-probe, path: out/* }
