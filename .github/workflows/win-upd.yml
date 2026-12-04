@@ -1,0 +1,19 @@
+name: win-upd
+on:
+  workflow_dispatch:
+    inputs:
+      old: { description: old version, default: "1.0.21" }
+permissions:
+  contents: read
+jobs:
+  win:
+    timeout-minutes: 25
+    runs-on: windows-latest
+    env: { OLD_VERSION: "${{ github.event.inputs.old }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: ./scripts/win-upd.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: win-upd, path: out/* }
