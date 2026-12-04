@@ -1,0 +1,16 @@
+name: mac-install
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    timeout-minutes: 30
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: film
+        run: ./scripts/mac-install.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-install, path: out/* }
