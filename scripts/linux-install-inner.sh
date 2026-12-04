@@ -16,9 +16,9 @@ RECPID=$!
 START=$(date +%s)
 sleep 3
 beat start_blank
-"$CHROME" --no-sandbox --user-data-dir=/tmp/chr --no-first-run --no-default-browser-check --disable-features=Translate --window-position=0,0 --window-size=1920,1080 about:blank > out/chrome.log 2>&1 &
+"$CHROME" --user-data-dir=/tmp/chr --no-first-run --no-default-browser-check --disable-features=Translate --window-position=0,0 --window-size=1920,1080 about:blank > out/chrome.log 2>&1 &
 sleep 8
-xdotool mousemove 960 500; sleep 1
+CW=$(xdotool search --onlyvisible --class google-chrome | head -1); echo "chrome win=$CW" >> out/win.log; xdotool windowfocus --sync $CW 2>>out/win.log; xdotool mousemove 960 500; sleep 1
 beat browser_open
 shot 01-browser
 xdotool key ctrl+l; sleep 1
@@ -36,10 +36,10 @@ beat downloads_page
 shot 05-downloads
 sleep 4
 ls -la "$HOME/Downloads" | tee out/downloads-ls.txt
-pkill -f "$CHROME" ; sleep 2
-xterm -fa "DejaVu Sans Mono" -fs 22 -bg black -fg white -geometry 100x28+0+0 -e bash --noprofile --norc -c 'export PS1="\$ "; cd ~/Downloads; exec bash --noprofile --norc -i' > out/xterm.log 2>&1 &
+pkill -f chrome; sleep 2
+xterm -fa "DejaVu Sans Mono" -fs 22 -bg black -fg white -geometry 140x38+0+0 -e bash --noprofile --norc -c 'export PS1="\$ "; cd ~/Downloads; exec bash --noprofile --norc -i' > out/xterm.log 2>&1 &
 sleep 4
-xdotool mousemove 800 400; sleep 1
+XW=$(xdotool search --onlyvisible --class xterm | head -1); echo "xterm win=$XW" >> out/win.log; xdotool windowfocus --sync $XW 2>>out/win.log; xdotool mousemove 800 400; sleep 1
 beat terminal_open
 shot 06-terminal
 xdotool type --delay 90 "ls"; xdotool key Return; sleep 2
