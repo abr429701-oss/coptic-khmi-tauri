@@ -1,0 +1,48 @@
+#!/bin/bash
+# Targeted audio QA (linux): audio to 15,022 with zero pending (hard-fail), disk
+# evidence, then offline relaunch (network cut) must still show 15,022.
+set -x
+cd "$GITHUB_WORKSPACE"
+DATA="$HOME/.local/share/com.khmi.copticdictionary.desktop"
+TOTAL=15022
+CAP="${CAP_MIN:-45}"
+LSQ() { python3 scripts/lsq.py "$1" "$HOME/.local/share" ; }
+disk_ev() {
+  { echo "--- disk evidence"; find "$HOME/.local/share" "$HOME/.cache" -type d -iname '*cache*' 2>/dev/null | head -20
+    for d in $(find "$HOME/.local/share" "$HOME/.cache" -type d -iname 'CacheStorage' 2>/dev/null); do echo "$d files=$(find "$d" -type f | wc -l)"; done
+    echo "data tree sizes:"; du -sm "$DATA" "$HOME/.cache" 2>/dev/null; } | tee -a out/disk-evidence.txt
+}
+./coptic-dictionary-linux > out/app-1.log 2>&1 &
+APP=$!
+for i in $(seq 1 60); do [ -s "$DATA/notification-schedule.json" ] && break; sleep 5; done
+OK=0
+for i in $(seq 1 $CAP); do
+  a=$(LSQ '@coptic/audio_index_v6'); p=$(LSQ '@coptic/pending_audio_queue_v4')
+  echo "min=$i audio=$a pending=$p"
+  al=$(echo "$a" | jq -r '.len // 0'); pf=$(echo "$p" | jq -r '.found'); pl=$(echo "$p" | jq -r '.len // 0')
+  if [ "$al" -ge "$TOTAL" ] && [ "$pl" = "0" ]; then OK=1; echo "AUDIO_COMPLETE audio_index=$al pending=$pl (pending found=$pf)" | tee out/audio-complete.txt; break; fi
+  sleep 60
+done
+[ "$OK" = 1 ] || { echo "AUDIO_INCOMPLETE last audio=$a pending=$p" | tee out/audio-complete.txt; }
+sleep 10; scrot out/qa-1-audio-complete.png
+disk_ev
+LSQ '@coptic/audio_index_v6' | tee out/online-final.json
+kill $APP; sleep 4
+# offline relaunch, loopback kept
+cat > /tmp/offline-launch.sh <<EOF2
+#!/bin/bash
+ip link set lo up
+exec env DISPLAY="$DISPLAY" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" WEBKIT_DISABLE_DMABUF_RENDERER=1 "$GITHUB_WORKSPACE/coptic-dictionary-linux"
+EOF2
+chmod +x /tmp/offline-launch.sh
+sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true
+unshare -U --map-user=$(id -u) -n /tmp/offline-launch.sh > out/app-3.log 2>&1 &
+APP=$!
+sleep 60
+scrot out/qa-3-offline-home.png
+ip_online=$(curl -s -m 5 -o /dev/null -w '%{http_code}' https://github.com || true)
+LSQ '@coptic/audio_index_v6' | tee out/offline-final.json
+LSQ '@coptic/pending_audio_queue_v4' | tee out/offline-pending.json
+kill $APP
+ol=$(jq -r '.len // 0' out/offline-final.json)
+if [ "$OK" = 1 ] && [ "$ol" -ge "$TOTAL" ]; then echo "AUDIO_QA_PASS linux online=$TOTAL offline=$ol" | tee out/verdict.txt; exit 0; else echo "AUDIO_QA_FAIL linux ok=$OK offline=$ol" | tee out/verdict.txt; exit 1; fi

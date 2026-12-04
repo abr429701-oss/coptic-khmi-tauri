@@ -1,0 +1,58 @@
+name: audio-qa
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: release version to QA
+        required: true
+        default: '1.0.32'
+      cap_min:
+        description: max minutes to wait for audio download
+        required: true
+        default: '45'
+permissions:
+  contents: read
+jobs:
+  linux:
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      CAP_MIN: ${{ github.event.inputs.cap_min }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: audio qa linux
+        run: ./scripts/audio-qa-linux.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: audio-qa-linux, path: out/* }
+  mac:
+    timeout-minutes: 120
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      CAP_MIN: ${{ github.event.inputs.cap_min }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: audio qa mac
+        run: ./scripts/audio-qa-mac.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: audio-qa-mac, path: out/* }
+  win:
+    timeout-minutes: 120
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      CAP_MIN: ${{ github.event.inputs.cap_min }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: audio qa windows
+        shell: powershell
+        run: ./scripts/audio-qa-win.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: audio-qa-win, path: out/* }
