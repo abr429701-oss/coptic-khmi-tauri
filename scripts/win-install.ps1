@@ -161,7 +161,10 @@ if ($fo) {
       if ($ra) { Start-Sleep 2; Click $ra.x $ra.y; Beat run_anyway }
     }
     Start-Sleep 12
-    Keys "#{UP}"; Start-Sleep 2
+    $ap = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -like "Coptic*" } | Select-Object -First 1
+    "app proc: $($ap.ProcessName) $($ap.MainWindowHandle)" | Tee-Object out\ui.txt -Append
+    if ($ap) { [void][W]::SetForegroundWindow($ap.MainWindowHandle); Start-Sleep 1; [void][W]::ShowWindow($ap.MainWindowHandle, 3) }
+    Start-Sleep 3
     Beat app_maximized
     Shot "w15-launch2"
     Start-Sleep 14
