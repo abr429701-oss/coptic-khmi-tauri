@@ -1,0 +1,69 @@
+#!/bin/bash
+# Real Linux install as a user does it: browser -> short link -> zip -> terminal unzip, chmod, run. 30 fps.
+set -x
+cd "$GITHUB_WORKSPACE"
+mkdir -p out "$HOME/Downloads"
+shot() { scrot -o "out/i-$1.png"; }
+START=0
+beat() { echo "$(( $(date +%s) - START )) $1" >> out/timeline.txt; }
+: > out/timeline.txt
+LINK="is.gd/khmi_linux"
+CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || command -v chromium)
+echo "browser: $CHROME" | tee out/browser.txt
+xdotool mousemove 960 540
+ffmpeg -y -f x11grab -framerate 30 -video_size 1920x1080 -i "$DISPLAY" -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -t 330 out/install.mp4 > out/rec.log 2>&1 &
+RECPID=$!
+START=$(date +%s)
+sleep 3
+beat start_blank
+"$CHROME" --no-sandbox --user-data-dir=/tmp/chr --no-first-run --no-default-browser-check --disable-features=Translate --window-position=0,0 --window-size=1920,1080 about:blank > out/chrome.log 2>&1 &
+sleep 8
+xdotool mousemove 960 500; sleep 1
+beat browser_open
+shot 01-browser
+xdotool key ctrl+l; sleep 1
+beat type_link
+xdotool type --delay 140 "$LINK"; sleep 1.5
+shot 02-typed
+xdotool key Return
+sleep 6
+beat download_started
+shot 03-after-enter
+sleep 6
+shot 04-after-wait
+xdotool key ctrl+j; sleep 4
+beat downloads_page
+shot 05-downloads
+sleep 4
+ls -la "$HOME/Downloads" | tee out/downloads-ls.txt
+pkill -f "$CHROME" ; sleep 2
+xterm -fa "DejaVu Sans Mono" -fs 22 -bg black -fg white -geometry 100x28+0+0 -e bash --noprofile --norc -c 'export PS1="\$ "; cd ~/Downloads; exec bash --noprofile --norc -i' > out/xterm.log 2>&1 &
+sleep 4
+xdotool mousemove 800 400; sleep 1
+beat terminal_open
+shot 06-terminal
+xdotool type --delay 90 "ls"; xdotool key Return; sleep 2
+beat unzip_cmd
+xdotool type --delay 70 "unzip Coptic-Khmi-*-linux-x64.zip"; sleep 1; xdotool key Return; sleep 5
+shot 07-unzipped
+beat chmod_cmd
+xdotool type --delay 70 "chmod +x coptic-dictionary-linux"; sleep 1; xdotool key Return; sleep 2
+beat run_cmd
+xdotool type --delay 70 "./coptic-dictionary-linux"; sleep 1.5
+shot 08-before-run
+xdotool key Return
+beat app_launching
+sleep 12
+shot 09-launch-12s
+sleep 18
+shot 10-launch-30s
+sleep 20
+shot 11-launch-50s
+sleep 20
+beat app_up
+shot 12-launch-70s
+sleep 10
+kill -INT $RECPID 2>/dev/null; wait $RECPID 2>/dev/null
+cat out/timeline.txt
+pkill -f coptic-dictionary-linux
+echo INSTALL_LINUX_DONE
