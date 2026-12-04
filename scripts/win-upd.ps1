@@ -41,7 +41,7 @@ $BTN = -join ([char[]](0x062A,0x0646,0x0632,0x064A,0x0644,0x20,0x0648,0x062A,0x0
 $OLD = $env:OLD_VERSION; if (-not $OLD) { $OLD = "1.0.21" }
 $B = "https://github.com/abr429701-oss/coptic-khmi-updates/releases/download"
 Invoke-WebRequest "$B/v$OLD/Coptic-Khmi-$OLD-win-x64.zip" -OutFile old.zip
-Invoke-WebRequest "$B/v1.0.35/Coptic-Khmi-1.0.35-win-x64.zip" -OutFile new.zip
+Invoke-WebRequest "$B/v1.0.36/Coptic-Khmi-1.0.36-win-x64.zip" -OutFile new.zip
 Expand-Archive new.zip -DestinationPath C:\newref -Force
 Expand-Archive old.zip -DestinationPath C:\khmi\app -Force
 Get-ChildItem C:\khmi\app | Out-String | Tee-Object out\old-ls.txt
