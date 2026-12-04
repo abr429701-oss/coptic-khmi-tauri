@@ -7,7 +7,7 @@ shot() { scrot -o "out/i-$1.png"; }
 START=0
 beat() { echo "$(( $(date +%s) - START )) $1" >> out/timeline.txt; }
 : > out/timeline.txt
-LINK="is.gd/khmi_linux"
+LINK="https://is.gd/khmi_linux"
 CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || command -v chromium)
 echo "browser: $CHROME" | tee out/browser.txt
 xdotool mousemove 960 540
@@ -18,7 +18,7 @@ sleep 3
 beat start_blank
 "$CHROME" --user-data-dir=/tmp/chr --no-first-run --no-default-browser-check --disable-features=Translate --window-position=0,0 --window-size=1920,1080 about:blank > out/chrome.log 2>&1 &
 sleep 8
-CW=$(xdotool search --onlyvisible --class google-chrome | head -1); echo "chrome win=$CW" >> out/win.log; xdotool windowfocus --sync $CW 2>>out/win.log; xdotool mousemove 960 500; sleep 1
+CW=$(xdotool search --onlyvisible --name "Chrome" | head -1); echo "chrome win=$CW" >> out/win.log; xdotool windowfocus --sync $CW 2>>out/win.log; xdotool mousemove 960 500; sleep 1
 beat browser_open
 shot 01-browser
 xdotool key ctrl+l; sleep 1
