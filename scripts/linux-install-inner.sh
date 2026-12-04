@@ -18,7 +18,8 @@ sleep 3
 beat start_blank
 "$CHROME" --user-data-dir=/tmp/chr --no-first-run --no-default-browser-check --disable-features=Translate --window-position=0,0 --window-size=1920,1080 about:blank > out/chrome.log 2>&1 &
 sleep 8
-CW=$(xdotool search --onlyvisible --name "Chrome" | head -1); echo "chrome win=$CW" >> out/win.log; xdotool windowfocus --sync $CW 2>>out/win.log; xdotool mousemove 960 500; sleep 1
+for i in $(seq 1 20); do CW=$(xdotool search --onlyvisible --name "Chrome" | head -1); [ -n "$CW" ] && break; sleep 1; done; sleep 4
+CW=$(xdotool search --onlyvisible --name "Chrome" | head -1); echo "chrome win=$CW" >> out/win.log; xdotool windowfocus --sync $CW 2>>out/win.log; xdotool mousemove 960 500; sleep 2; xdotool click 1; sleep 1
 beat browser_open
 shot 01-browser
 xdotool key ctrl+l; sleep 1
@@ -27,6 +28,7 @@ xdotool type --delay 140 "$LINK"; sleep 1.5
 shot 02-typed
 xdotool key Return
 sleep 6
+if ! ls "$HOME"/Downloads/*.zip >/dev/null 2>&1 && ! ls "$HOME"/Downloads/*.crdownload >/dev/null 2>&1; then echo "retry typing" >> out/win.log; xdotool windowfocus --sync $CW; xdotool key ctrl+l; sleep 1; xdotool type --delay 140 "$LINK"; sleep 1.5; xdotool key Return; sleep 6; fi
 beat download_started
 shot 03-after-enter
 sleep 6
