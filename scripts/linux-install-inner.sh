@@ -53,16 +53,18 @@ xdotool type --delay 70 "./coptic-dictionary-linux"; sleep 1.5
 shot 08-before-run
 xdotool key Return
 beat app_launching
-sleep 12
-shot 09-launch-12s
-sleep 18
-shot 10-launch-30s
-sleep 20
-shot 11-launch-50s
-sleep 20
-beat app_up
-shot 12-launch-70s
-sleep 10
+sleep 14
+shot 09-launch
+beat maximize
+W=$(xdotool search --onlyvisible --name "Coptic" 2>/dev/null | head -1)
+[ -z "$W" ] && W=$(xdotool search --onlyvisible --class "coptic" 2>/dev/null | head -1)
+echo "app win=$W" >> out/win.log
+xdotool windowmove "$W" 0 0 windowsize "$W" 1920 1080
+sleep 3
+xdotool windowmove "$W" 0 0 windowsize "$W" 1920 1080
+sleep 8
+beat app_full
+shot 10-full
 kill -INT $RECPID 2>/dev/null; wait $RECPID 2>/dev/null
 cat out/timeline.txt
 pkill -f coptic-dictionary-linux
