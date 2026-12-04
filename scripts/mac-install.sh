@@ -1,6 +1,6 @@
 #!/bin/bash
 # Real Mac zip install: Chrome -> short link -> zip -> Finder extract -> move to Applications -> open -> Gatekeeper -> xattr in Terminal -> open.
-command -v timeout >/dev/null 2>&1 || { command -v gtimeout >/dev/null 2>&1 && timeout(){ gtimeout "$@"; } || timeout(){ shift; "$@"; }; }
+timeout(){ s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
 set -x
 mkdir -p out
 brew install cliclick ffmpeg jakehilborn/jakehilborn/displayplacer 2>&1 | tail -2
@@ -86,7 +86,8 @@ cliclick kp:esc; sleep 2
 beat gatekeeper_dismissed
 shot 15-dismissed
 ls -d "/Applications/Coptic Khmi.app" | tee out/still-there.txt
-timeout 25 osascript -e 'tell application "Terminal" to activate' -e 'tell application "Terminal" to do script ""' -e 'tell application "Terminal" to set bounds of front window to {100,100,1820,700}' -e 'tell application "Terminal" to set font size of current settings of front window to 26'
+open -a Terminal; sleep 4
+for i in 1 2 3 4 5 6; do cliclick kd:cmd t:= ku:cmd; sleep 0.4; done
 sleep 4
 beat terminal_open
 shot 16-terminal
