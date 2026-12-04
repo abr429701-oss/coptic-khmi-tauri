@@ -30,7 +30,7 @@ if [ "${UI_QA:-0}" = 1 ] && [ "$OK" = 1 ]; then
   # UI phase at 100%: open the sync sheet, check button label, tap it, expect confirm, cancel
   xdotool mousemove 43 45 click 1; sleep 3; scrot out/ui-1-sheet-open.png
   xdotool mousemove 640 855 click 1; sleep 3; scrot out/ui-2-after-tap-button.png
-  xdotool mousemove 550 560 click 1; sleep 3; scrot out/ui-3-after-cancel.png
+  xdotool mousemove 722 549 click 1; sleep 3; scrot out/ui-3-after-cancel.png
 fi
 disk_ev
 LSQ '@coptic/audio_index_v6' | tee out/online-final.json

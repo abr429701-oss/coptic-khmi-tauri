@@ -107,7 +107,7 @@ if ($env:UI_QA -eq '1' -and $ok) {
   function Click($x,$y){ [M]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 300; [M]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 80; [M]::mouse_event(4,0,0,0,0) }
   Click 50 75; Start-Sleep 3; Shot "ui-1-sheet-open"
   Click 512 673; Start-Sleep 3; Shot "ui-2-after-tap-button"
-  Click 422 445; Start-Sleep 3; Shot "ui-3-after-cancel"
+  Click 594 437; Start-Sleep 3; Shot "ui-3-after-cancel"
 }
 DiskEv "after"
 Stop-Process -Name "Coptic Khmi" -Force -ErrorAction SilentlyContinue

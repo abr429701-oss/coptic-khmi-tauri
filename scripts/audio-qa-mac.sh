@@ -35,7 +35,7 @@ if [ "${UI_QA:-0}" = 1 ] && [ "$OK" = 1 ]; then
   osascript -e 'tell application "Coptic Khmi" to activate' || true; sleep 2
   cliclick c:42,106; sleep 3; screencapture -x out/ui-1-sheet-open.png
   cliclick c:512,658; sleep 3; screencapture -x out/ui-2-after-tap-button.png
-  cliclick c:422,450; sleep 3; screencapture -x out/ui-3-after-cancel.png
+  cliclick c:594,443; sleep 3; screencapture -x out/ui-3-after-cancel.png
 fi
 disk_ev
 pkill -f "Coptic Khmi"; sleep 6
