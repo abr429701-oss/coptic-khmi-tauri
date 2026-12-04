@@ -14,6 +14,13 @@ LSQ() { python3 scripts/lsq.py "$1" "$HOME/Library/WebKit" "$HOME/Library/Contai
 IDX() { LSQ '@coptic/audio_index_v6' | jq -r '.len // 0'; }
 pkill -f "Coptic Khmi" 2>/dev/null || true; sleep 2
 open "Coptic Khmi.app"
+screencapture -V 3 -v out/rectest.mov > out/rec-test.log 2>&1 || true
+if [ "$(wc -c < out/rectest.mov 2>/dev/null || echo 0)" -gt 10000 ]; then REC=screencapture; else
+  REC=ffmpeg; brew install ffmpeg >/dev/null 2>&1 || true
+  ffmpeg -f avfoundation -list_devices true -i "" 2>&1 | grep -iE "screen|avfoundation" | tee out/ffdev.txt || true
+fi
+echo "recorder=$REC test_bytes=$(wc -c < out/rectest.mov 2>/dev/null)" | tee out/recorder.txt
+
 for i in $(seq 1 60); do [ -s "$DATA/notification-schedule.json" ] && break; sleep 5; done
 OK=0
 for i in $(seq 1 $CAP); do
@@ -25,9 +32,6 @@ done
 [ "$OK" = 1 ] || { echo "AUDIO_INCOMPLETE last=$a" | tee out/audio-complete.txt; }
 osascript -e 'tell application "Coptic Khmi" to activate' || true
 sleep 4
-screencapture -V 3 -v out/rectest.mov > out/rec-test.log 2>&1 || true
-if [ "$(wc -c < out/rectest.mov 2>/dev/null || echo 0)" -gt 10000 ]; then REC=screencapture; else REC=ffmpeg; fi
-echo "recorder=$REC test_bytes=$(wc -c < out/rectest.mov 2>/dev/null)" | tee out/recorder.txt
 : > out/timeline.txt
 START=$(date +%s)
 beat() { echo "$(( $(date +%s) - START )) $1" >> out/timeline.txt; }
@@ -66,7 +70,7 @@ beat confirm
 cliclick c:500,659; sleep 4
 cliclick c:594,443; sleep 3
 beat offline
-cliclick c:983,120; sleep 2
+cliclick c:43,160; sleep 2
 networksetup -setairportpower en0 off 2>/dev/null || true
 sudo ifconfig en0 down 2>/dev/null || true
 curl -s -m 6 -o /dev/null https://github.com && echo "OFFLINE_FAIL still reachable" | tee out/offline-check.txt || echo "offline: github unreachable" | tee out/offline-check.txt
@@ -82,7 +86,7 @@ cliclick c:43,107; sleep 5
 beat offline_label
 cliclick c:500,659; sleep 3
 cliclick c:594,443; sleep 2
-cliclick c:983,120; sleep 2
+cliclick c:43,160; sleep 2
 beat offline_search
 cliclick c:500,325; sleep 2
 osascript -e 'set the clipboard to "ⲁⲅⲁⲡⲏ"' >/dev/null 2>&1
