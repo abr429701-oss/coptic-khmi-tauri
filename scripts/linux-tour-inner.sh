@@ -57,9 +57,9 @@ beat results
 CT 960 450; sleep 4
 shot 02-word
 beat wordpage
-CB 960 786; sleep 3
+CB 960 863; sleep 3
 shot 03-audio
-CB 1679 927; sleep 2
+CB 1673 1000; sleep 2
 shot 04-save
 beat learn
 CT 1886 121; sleep 2
@@ -80,10 +80,14 @@ shot 12-sheet
 CT 45 105; sleep 10
 shot 13-sheet-after
 beat confirm
-CB 960 962; sleep 4
+CB 960 1036; sleep 4
 shot 14-confirm
-CC 1039 649; sleep 2; xdotool key Escape; sleep 2
+CC 1039 649; sleep 2
 shot 15-cancel
+xdotool key Escape; sleep 2
+shot 15b-escape
+xdotool mousemove 960 100 click 1; sleep 2
+shot 15c-overlay
 CT 36 276; sleep 2
 shot 16-home
 beat offline
@@ -108,7 +112,7 @@ CT 36 105; sleep 1
 CT 45 105; sleep 16
 shot 18-offline-sheet
 beat offline_label
-CB 960 962; sleep 4
+CB 960 1036; sleep 4
 shot 19-offline-confirm
 CC 1039 649; sleep 2; xdotool key Escape; sleep 2
 CT 36 276; sleep 2
