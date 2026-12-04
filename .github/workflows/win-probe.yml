@@ -1,0 +1,24 @@
+name: win-probe
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: version
+        default: '1.0.34'
+permissions:
+  contents: read
+jobs:
+  win:
+    timeout-minutes: 30
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        shell: powershell
+        run: ./scripts/win-probe.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: win-probe, path: out/* }
