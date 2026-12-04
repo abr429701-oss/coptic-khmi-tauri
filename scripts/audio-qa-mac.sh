@@ -44,6 +44,7 @@ sudo ifconfig en0 down; sleep 3
 ping -c1 -t3 8.8.8.8 > out/ping-offline.txt 2>&1 || echo "network is down (expected)" | tee -a out/ping-offline.txt
 open "Coptic Khmi.app"; sleep 60
 screencapture -x out/qa-3-offline-home.png || true
+if [ "${UI_QA:-0}" = 1 ]; then cliclick c:42,106; sleep 3; screencapture -x out/ui-4-offline-sheet.png || true; fi
 LSQ '@coptic/audio_index_v6' | tee out/offline-final.json
 LSQ '@coptic/pending_audio_queue_v4' | tee out/offline-pending.json
 pkill -f "Coptic Khmi"; sleep 2; sudo ifconfig en0 up

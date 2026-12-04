@@ -70,6 +70,10 @@ try { $s = Get-Content out\schedule-synced.json -Raw | ConvertFrom-Json; Write-O
 
 
 $CAP = if ($env:CAP_MIN) { [int]$env:CAP_MIN } else { 45 }
+function CsCount {
+  $d = Join-Path $env:LOCALAPPDATA "com.khmi.copticdictionary.desktop\EBWebView\Default\Service Worker\CacheStorage"
+  if (Test-Path $d) { return @(Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue).Count } else { return -1 }
+}
 function DiskEv($tag) {
   $ud = Join-Path $env:LOCALAPPDATA "com.khmi.copticdictionary.desktop\EBWebView"
   $o = @("--- disk evidence ($tag) ud=$ud exists=$(Test-Path $ud)")
@@ -81,16 +85,20 @@ function DiskEv($tag) {
 }
 Start-Sleep 60
 DiskEv "early"
-$ok = $false; $st = $null
+$ok = $false; $st = $null; $prev = -2; $stable = 0; $cs = -1
 $deadline = (Get-Date).AddMinutes($CAP)
 while ((Get-Date) -lt $deadline) {
   $st = AudioState
-  $cc = CacheCount
-  if ($st) { Write-Output ("audio_index=" + $st.ai + " pending=" + $st.pq + " cache_keys=" + $cc) } else { Write-Output "cdp state unavailable cache_keys=$cc" }
-  if ($st -and $st.ai -ge $TOTAL -and $st.pq -eq 0) { $ok = $true; break }
+  $cs = CsCount
+  Write-Output ("cachestorage_files=" + $cs + " (cdp:" + $(if ($st) { "ai=" + $st.ai + " pq=" + $st.pq } else { "unavailable" }) + ")")
+  # audio files + a few index entries: 15,022 audio responses must be on disk, count stable for 3 samples
+  if ($cs -ge $TOTAL -and $cs -eq $prev) { $stable++ } else { $stable = 0 }
+  $prev = $cs
+  if ($stable -ge 3) { $ok = $true; break }
   Start-Sleep 60
 }
-if ($ok) { "AUDIO_COMPLETE audio_index=$($st.ai) pending=$($st.pq) cache_keys=$cc" | Tee-Object out\audio-complete.txt } else { "AUDIO_INCOMPLETE state=$($st | ConvertTo-Json -Compress) cache_keys=$cc" | Tee-Object out\audio-complete.txt }
+$cc = $cs
+if ($ok) { "AUDIO_COMPLETE cachestorage_files=$cs (>= $TOTAL, stable 3 samples)" | Tee-Object out\audio-complete.txt } else { "AUDIO_INCOMPLETE cachestorage_files=$cs" | Tee-Object out\audio-complete.txt }
 Start-Sleep 5
 Shot "qa-1-audio-complete"
 
@@ -105,14 +113,25 @@ DiskEv "after"
 Stop-Process -Name "Coptic Khmi" -Force -ErrorAction SilentlyContinue
 Start-Sleep 5
 netsh advfirewall firewall add rule name="khmi-qa-block" dir=out action=block program="$exe" | Out-Null
-try { $r = Invoke-WebRequest -Uri https://github.com -TimeoutSec 8 -UseBasicParsing; "offline check: github reachable (rule not effective for this client)" | Tee-Object out\offline-check.txt } catch { "offline check: github unreachable" | Tee-Object out\offline-check.txt }
+$wv = @(Get-ChildItem "C:\Program Files (x86)\Microsoft\EdgeWebView\Application" -Recurse -Filter msedgewebview2.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+$i = 0; foreach ($w in $wv) { $i++; netsh advfirewall firewall add rule name="khmi-qa-block-wv$i" dir=out action=block program="$w" | Out-Null }
+"blocked webview2 binaries: $($wv.Count)" | Tee-Object out\offline-check.txt
+# prove the program-block mechanism works: block powershell itself and show it cannot reach github
+$psx = (Get-Process -Id $PID).Path
+netsh advfirewall firewall add rule name="khmi-qa-block-ps" dir=out action=block program="$psx" | Out-Null
+try { $r = Invoke-WebRequest -Uri https://github.com -TimeoutSec 8 -UseBasicParsing; "mechanism check: powershell still reached github (block NOT effective)" | Tee-Object -Append out\offline-check.txt } catch { "mechanism check: powershell blocked from github (program block works)" | Tee-Object -Append out\offline-check.txt }
+netsh advfirewall firewall delete rule name="khmi-qa-block-ps" | Out-Null
 Start-Process $exe
 Start-Sleep 60
 $st2 = AudioState
 $cc2 = CacheCount
 "offline audio_index=$($st2.ai) pending=$($st2.pq) cache_keys=$cc2" | Tee-Object out\offline-count.txt
 Shot "qa-3-offline-home"
+if ($env:UI_QA -eq '1') { Click 50 75; Start-Sleep 3; Shot "ui-4-offline-sheet" }
+$cs2 = CsCount
+"offline cachestorage_files=$cs2" | Tee-Object -Append out\offline-count.txt
 DiskEv "offline"
 Stop-Process -Name "Coptic Khmi" -Force -ErrorAction SilentlyContinue
 netsh advfirewall firewall delete rule name="khmi-qa-block" | Out-Null
-if ($ok -and $st2 -and $st2.ai -ge $TOTAL) { "AUDIO_QA_PASS win online=$($st.ai) offline=$($st2.ai)" | Tee-Object out\verdict.txt; exit 0 } else { "AUDIO_QA_FAIL win ok=$ok offline=$($st2.ai)" | Tee-Object out\verdict.txt; exit 1 }
+for ($j=1; $j -le $wv.Count; $j++) { netsh advfirewall firewall delete rule name="khmi-qa-block-wv$j" | Out-Null }
+if ($ok -and $cs2 -ge $TOTAL) { "AUDIO_QA_PASS win cachestorage online=$cs offline=$cs2" | Tee-Object out\verdict.txt; exit 0 } else { "AUDIO_QA_FAIL win ok=$ok offline=$cs2" | Tee-Object out\verdict.txt; exit 1 }

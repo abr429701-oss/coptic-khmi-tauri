@@ -47,6 +47,7 @@ unshare -U --map-user=$(id -u) -n /tmp/offline-launch.sh > out/app-3.log 2>&1 &
 APP=$!
 sleep 60
 scrot out/qa-3-offline-home.png
+if [ "${UI_QA:-0}" = 1 ]; then xdotool mousemove 43 45 click 1; sleep 3; scrot out/ui-4-offline-sheet.png; fi
 ip_online=$(curl -s -m 5 -o /dev/null -w '%{http_code}' https://github.com || true)
 LSQ '@coptic/audio_index_v6' | tee out/offline-final.json
 LSQ '@coptic/pending_audio_queue_v4' | tee out/offline-pending.json
