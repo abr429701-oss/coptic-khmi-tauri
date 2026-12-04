@@ -120,8 +120,32 @@ if ($f) {
     if ($b) { Click $b.x $b.y; Start-Sleep 12; Beat extracted; Shot "w11-extracted" }
   }
 }
+Start-Sleep 2
+$fo = FindEl @("Coptic-Khmi-win32-x64") 10
+"folder: $($fo | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt -Append
+if ($fo) {
+  Click $fo.x $fo.y; Start-Sleep 1
+  Keys "{ENTER}"; Start-Sleep 4
+  Beat folder_open
+  Shot "w12-folder"
+  $ex = FindEl @("Coptic Khmi.exe","Coptic Khmi") 10
+  "exe: $($ex | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt -Append
+  if ($ex) {
+    Click $ex.x $ex.y; Start-Sleep 2
+    Beat exe_selected
+    Shot "w13-exe"
+    Keys "{ENTER}"; Start-Sleep 3
+    Beat app_launching
+    Shot "w14-launch"
+    Start-Sleep 20
+    Shot "w15-launch2"
+    Start-Sleep 40
+    Beat app_ready
+    Shot "w16-ready"
+  }
+}
 Start-Sleep 3
-Shot "w12-end"
+Shot "w17-end"
 Get-ChildItem $DL -Recurse -Depth 2 | Select-Object FullName | Out-String | Tee-Object out\tree.txt
 Stop-Process -Id $rec.Id -ErrorAction SilentlyContinue
 Get-Content out\timeline.txt
