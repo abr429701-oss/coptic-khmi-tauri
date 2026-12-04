@@ -103,8 +103,10 @@ Start-Sleep 5
 Shot "qa-1-audio-complete"
 
 if ($env:UI_QA -eq '1' -and $ok) {
-  Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class M{[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);}'
+  Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class M{[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int c);}'
   function Click($x,$y){ [M]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 300; [M]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 80; [M]::mouse_event(4,0,0,0,0) }
+  function Maxi { $pr = Get-Process -Name 'Coptic Khmi' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1; if ($pr) { [M]::ShowWindow($pr.MainWindowHandle, 3) | Out-Null }; Start-Sleep 3 }
+  Maxi; Shot "ui-0-maximized"
   Click 50 75; Start-Sleep 3; Shot "ui-1-sheet-open"
   Click 512 673; Start-Sleep 3; Shot "ui-2-after-tap-button"
   Click 594 437; Start-Sleep 3; Shot "ui-3-after-cancel"
@@ -127,7 +129,7 @@ $st2 = AudioState
 $cc2 = CacheCount
 "offline audio_index=$($st2.ai) pending=$($st2.pq) cache_keys=$cc2" | Tee-Object out\offline-count.txt
 Shot "qa-3-offline-home"
-if ($env:UI_QA -eq '1') { Click 50 75; Start-Sleep 3; Shot "ui-4-offline-sheet" }
+if ($env:UI_QA -eq '1') { Maxi; Click 50 75; Start-Sleep 3; Shot "ui-4-offline-sheet" }
 $cs2 = CsCount
 "offline cachestorage_files=$cs2" | Tee-Object -Append out\offline-count.txt
 DiskEv "offline"
