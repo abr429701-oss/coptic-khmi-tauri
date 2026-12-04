@@ -1,0 +1,16 @@
+name: mac-coords2
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    timeout-minutes: 20
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/mac-coords2.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-coords2, path: out/* }
