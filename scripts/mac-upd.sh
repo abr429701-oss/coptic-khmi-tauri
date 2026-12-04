@@ -25,7 +25,7 @@ timeout_run 40 osascript -e 'tell application "System Events" to tell (first pro
 timeout_run 60 osascript -e 'tell application "System Events" to tell (first process whose name contains "Khmi") to get entire contents of window 1' 2>&1 | head -c 4000 | tee -a "$GITHUB_WORKSPACE/out/ax.txt"
 screencapture -x "$GITHUB_WORKSPACE/out/m-front.png"
 echo "AX done"
-for p in "1088,150" "1088,138" "1088,162"; do cliclick c:$p; sleep 2; done
+cliclick c:1089,188; sleep 2
 screencapture -x "$GITHUB_WORKSPACE/out/m-clicked.png"
 for t in 10 20 30 60; do sleep $t; screencapture -x "$GITHUB_WORKSPACE/out/m-after-$t.png"; pgrep -fl Khmi >> "$GITHUB_WORKSPACE/out/ps.txt"; done
 ls -la "$HOME/khmi" "$HOME/khmi/app" "$HOME/khmi/app.bak" 2>&1 | tee "$GITHUB_WORKSPACE/out/final-ls.txt"

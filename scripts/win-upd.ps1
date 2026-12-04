@@ -45,7 +45,7 @@ Invoke-WebRequest "$B/v1.0.34/Coptic-Khmi-1.0.34-win-x64.zip" -OutFile new.zip
 Expand-Archive new.zip -DestinationPath C:\newref -Force
 Expand-Archive old.zip -DestinationPath C:\khmi\app -Force
 Get-ChildItem C:\khmi\app | Out-String | Tee-Object out\old-ls.txt
-$exe = (Get-ChildItem C:\khmi\app -Filter *.exe | Select-Object -First 1).FullName
+$exe = (Get-ChildItem C:\khmi\app -Filter *.exe -Recurse | Select-Object -First 1).FullName
 "exe=$exe" | Tee-Object out\exe.txt
 $newexe = (Get-ChildItem C:\newref -Filter *.exe -Recurse | Select-Object -First 1).FullName
 $newhash = (Get-FileHash $newexe).Hash; $oldhash = (Get-FileHash $exe).Hash
@@ -68,6 +68,6 @@ foreach ($t in 10,20,30,60,90) {
   (Get-Process | Where-Object { $_.ProcessName -like "*optic*" } | ForEach-Object { "$($_.ProcessName) $($_.Id)" }) -join "; " | Add-Content out\ps.txt
 }
 Get-ChildItem C:\khmi, C:\khmi\app -Force -ErrorAction SilentlyContinue | Out-String | Tee-Object out\final-ls.txt
-$cur = (Get-ChildItem C:\khmi\app -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -First 1)
+$cur = (Get-ChildItem C:\khmi\app -Filter *.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)
 if ($cur) { "installed exe hash=$((Get-FileHash $cur.FullName).Hash) name=$($cur.Name)" | Tee-Object out\final-hash.txt }
 Get-ChildItem C:\khmi -Recurse -Depth 2 -Force -ErrorAction SilentlyContinue | Select-Object -First 40 FullName | Out-String | Add-Content out\final-ls.txt
