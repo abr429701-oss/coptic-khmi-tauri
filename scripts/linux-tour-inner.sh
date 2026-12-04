@@ -32,12 +32,26 @@ for i in $(seq 1 60); do [ -s "$DATA/notification-schedule.json" ] && break; sle
 sleep 10
 OK=0
 if [ "$PROBE" = 1 ]; then CAP=0; fi
+FULL; sleep 3; FULL; sleep 3
+: > out/dl-timeline.txt
+DLSTART=$(date +%s)
+ffmpeg -y -f x11grab -framerate 5 -video_size 1920x1080 -i "$DISPLAY" -c:v libx264 -preset ultrafast -crf 26 -pix_fmt yuv420p out/dl.mp4 > out/dl-rec.log 2>&1 &
+DLPID=$!
+sleep 3
+CT 1884 108; sleep 2; CT 150 208; sleep 3
+shot 00a-dlsheet
 for i in $(seq 1 $CAP); do
   a=$(IDX); p=$(PEND)
   echo "min=$i audio=$a pending=$p"
   if [ "$a" -ge "$TOTAL" ] && [ "$p" = "0" ]; then OK=1; echo "AUDIO_COMPLETE audio_index=$a pending=$p" | tee out/audio-complete.txt; break; fi
   sleep 60
 done
+echo "dl_secs=$(( $(date +%s) - DLSTART ))" >> out/dl-timeline.txt
+shot 00b-dl-end
+sleep 3
+kill -INT $DLPID 2>/dev/null; wait $DLPID 2>/dev/null
+CT 36 105; sleep 3
+shot 00c-dl-closed
 [ "$OK" = 1 ] || echo "AUDIO_INCOMPLETE last=$(IDX) pending=$(PEND)" | tee out/audio-complete.txt
 FULL; sleep 3; FULL; sleep 3
 shot 00-home
