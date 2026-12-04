@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define APPNAME "Coptic Khmi"
-!define VERSION "1.0.34"
+!define VERSION "1.0.36"
 Name "${APPNAME}"
 OutFile "Coptic-Khmi-${VERSION}-win-x64-setup.exe"
 InstallDir "$PROGRAMFILES64\${APPNAME}"
@@ -20,7 +20,7 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
-VIProductVersion "1.0.34.0"
+VIProductVersion "1.0.36.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "FileDescription" "${APPNAME} Setup"
