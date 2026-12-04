@@ -37,6 +37,7 @@ function FindEl($names, $timeout=20) {
   }
   return $null
 }
+$BTN = -join ([char[]](0x062A,0x0646,0x0632,0x064A,0x0644,0x20,0x0648,0x062A,0x062B,0x0628,0x064A,0x062A))
 $OLD = $env:OLD_VERSION; if (-not $OLD) { $OLD = "1.0.21" }
 $B = "https://github.com/abr429701-oss/coptic-khmi-updates/releases/download"
 Invoke-WebRequest "$B/v$OLD/Coptic-Khmi-$OLD-win-x64.zip" -OutFile old.zip
@@ -57,7 +58,7 @@ $p = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName 
 if ($p) { [W]::ShowWindow($p.MainWindowHandle, 3) | Out-Null; [W]::SetForegroundWindow($p.MainWindowHandle) | Out-Null }
 Start-Sleep 5
 Shot "w-before"
-$el = FindEl @("تنزيل وتثبيت") 10
+$el = FindEl @($BTN) 10
 if ($el) { "found button at $($el.x),$($el.y)" | Tee-Object out\btn.txt; Click $el.x $el.y } else { "button not found via UIA; clicking by geometry" | Tee-Object out\btn.txt; Click 1088 160 }
 Start-Sleep 3
 Shot "w-clicked"
