@@ -50,7 +50,7 @@ echo "dl_secs=$(( $(date +%s) - DLSTART ))" >> out/dl-timeline.txt
 shot 00b-dl-end
 sleep 3
 kill -INT $DLPID 2>/dev/null; wait $DLPID 2>/dev/null
-CT 36 105; sleep 3
+CT 36 276; sleep 3
 shot 00c-dl-closed
 [ "$OK" = 1 ] || echo "AUDIO_INCOMPLETE last=$(IDX) pending=$(PEND)" | tee out/audio-complete.txt
 FULL; sleep 3; FULL; sleep 3
