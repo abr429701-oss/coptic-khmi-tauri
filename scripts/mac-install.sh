@@ -14,8 +14,9 @@ spctl --add "/Applications/Google Chrome.app" 2>&1 | tail -1
 rm -rf "$HOME/Downloads"/* "/Applications/Coptic Khmi.app" 2>/dev/null
 mkdir -p "$HOME/Downloads"
 # warm up Terminal off-camera (first launch is slow on the runner)
-timeout 25 osascript -e 'tell application "Terminal" to do script ""' >/dev/null 2>&1; sleep 15
-timeout 25 osascript -e 'tell application "Terminal" to quit' >/dev/null 2>&1; sleep 3
+open -a Terminal; sleep 12
+pkill -x Terminal; sleep 3
+defaults write com.apple.dock autohide -bool true; killall Dock; sleep 4
 : > out/timeline.txt
 START=0
 beat() { echo "$(( $(date +%s) - START )) $1" >> out/timeline.txt; }
