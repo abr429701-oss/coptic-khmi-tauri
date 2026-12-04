@@ -5,6 +5,8 @@ choco install ffmpeg -y --no-progress 2>&1 | Select-Object -Last 2
 $ffm = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices;
 public class W {
@@ -39,12 +41,30 @@ function Shot($name) {
 function Click($x,$y) { [W]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 400; [W]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 80; [W]::mouse_event(4,0,0,0,0) }
 function Keys($k) { [System.Windows.Forms.SendKeys]::SendWait($k) }
 function TypeSlow($t) { foreach ($c in $t.ToCharArray()) { $s = [string]$c; if ('+^%~(){}[]'.Contains($s)) { $s = "{$s}" }; Keys $s; Start-Sleep -Milliseconds 120 } }
+
 Set-Content out\timeline.txt ""
 $T0 = Get-Date
 function Beat($n) { Add-Content out\timeline.txt ("{0} {1}" -f [int]((Get-Date) - $T0).TotalSeconds, $n) }
+function FindEl($names, $timeout=20) {
+  $root = [System.Windows.Automation.AutomationElement]::RootElement
+  $end = (Get-Date).AddSeconds($timeout)
+  while ((Get-Date) -lt $end) {
+    foreach ($n in $names) {
+      $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $n)
+      $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+      if ($e) { $r = $e.Current.BoundingRectangle; if ($r.Width -gt 0) { return @{ x=[int]($r.X+$r.Width/2); y=[int]($r.Y+$r.Height/2); name=$n } } }
+    }
+    Start-Sleep 1
+  }
+  return $null
+}
+function RClick($x,$y) { [W]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 500; [W]::mouse_event(8,0,0,0,0); Start-Sleep -Milliseconds 80; [W]::mouse_event(16,0,0,0,0) }
+function DClick($x,$y) { [W]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 500; Click $x $y; Start-Sleep -Milliseconds 150; [W]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4,0,0,0,0) }
 $DL = Join-Path $env:USERPROFILE "Downloads"
 mkdir $DL -Force | Out-Null
 Remove-Item "$DL\*" -Recurse -Force -ErrorAction SilentlyContinue
+(New-Object -ComObject Shell.Application).MinimizeAll()
+Start-Sleep 2
 $rec = Start-Process $ffm -ArgumentList "-y -f gdigrab -framerate 30 -video_size 1920x1080 -i desktop -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -t 420 out\install.mp4" -PassThru -RedirectStandardError out\rec.log -WindowStyle Hidden
 Start-Sleep 4
 Beat start_desktop
@@ -57,36 +77,52 @@ Beat browser_open
 Shot "w02-edge"
 Keys "^l"; Start-Sleep 1
 Beat type_link
-TypeSlow "is.gd/khmi_windows"
+TypeSlow "https://is.gd/khmi_windows"
 Start-Sleep 1
 Shot "w03-typed"
 Keys "{ENTER}"
-Start-Sleep 5
+Start-Sleep 4
 Beat download_started
 Shot "w04-after-enter"
-for ($i=0; $i -lt 40; $i++) { $z = Get-ChildItem $DL -Filter *.zip -ErrorAction SilentlyContinue | Select-Object -First 1; if ($z -and -not (Get-ChildItem $DL -Filter *.crdownload,*.partial,*.tmp -ErrorAction SilentlyContinue)) { break }; Start-Sleep 2 }
+for ($i=0; $i -lt 60; $i++) { $z = Get-ChildItem $DL -Filter *.zip -ErrorAction SilentlyContinue | Select-Object -First 1; $part = Get-ChildItem $DL -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.crdownload','.partial','.tmp' }; if ($z -and -not $part) { break }; Start-Sleep 2 }
+Beat download_done
 Get-ChildItem $DL | Format-Table Name, Length | Out-String | Tee-Object out\downloads-ls.txt
-Start-Sleep 2
 Shot "w05-downloaded"
-Keys "^j"; Start-Sleep 3
-Beat downloads_list
-Shot "w06-edge-downloads"
 Start-Sleep 3
 Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 2
 $zip = (Get-ChildItem $DL -Filter *.zip | Select-Object -First 1).FullName
-Start-Process explorer.exe -ArgumentList "/select,`"$zip`""
-Start-Sleep 6
+Start-Process explorer.exe -ArgumentList "`"$DL`""
+Start-Sleep 12
+Keys "#{UP}"; Start-Sleep 3
 Beat explorer_open
-Shot "w07-explorer"
-# probe: try the right-click menu with keyboard
-Keys "+{F10}"; Start-Sleep 2
-Beat context_menu
-Shot "w08-context"
-Set-Content out\rec-note.txt "context menu opened by Shift+F10"
+Shot "w06-explorer"
+$zn = [System.IO.Path]::GetFileName($zip)
+$f = FindEl @($zn, [System.IO.Path]::GetFileNameWithoutExtension($zip)) 20
+"zip item: $($f | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt
+if ($f) {
+  Click $f.x $f.y; Start-Sleep 2
+  Beat zip_selected
+  Shot "w07-selected"
+  RClick $f.x $f.y; Start-Sleep 3
+  Beat context_menu
+  Shot "w08-context"
+  $m = FindEl @("Extract All...","Extract All","Extract all...","Extract all") 10
+  "extract item: $($m | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt -Append
+  if ($m) {
+    [W]::SetCursorPos($m.x,$m.y); Start-Sleep 1
+    Shot "w09-hover-extract"
+    Click $m.x $m.y; Start-Sleep 4
+    Beat extract_dialog
+    Shot "w10-extract-dialog"
+    $b = FindEl @("Extract") 10
+    "extract button: $($b | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt -Append
+    if ($b) { Click $b.x $b.y; Start-Sleep 12; Beat extracted; Shot "w11-extracted" }
+  }
+}
 Start-Sleep 3
-Keys "{ESC}"; Start-Sleep 1
-Shot "w09-after-esc"
+Shot "w12-end"
+Get-ChildItem $DL -Recurse -Depth 2 | Select-Object FullName | Out-String | Tee-Object out\tree.txt
 Stop-Process -Id $rec.Id -ErrorAction SilentlyContinue
 Get-Content out\timeline.txt
 "INSTALL_WIN_PROBE_DONE"
