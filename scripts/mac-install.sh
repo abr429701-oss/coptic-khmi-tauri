@@ -38,7 +38,8 @@ beat type_link
 cliclick -w 90 t:"$LINK"; sleep 1
 shot 03-typed
 cliclick kp:return
-sleep 6
+sleep 5
+for k in enter return enter; do ls "$HOME/Downloads" | grep -qE "\.(zip|crdownload)$" && break; cliclick kp:$k; sleep 5; done
 beat download_started
 shot 04-after-enter
 for i in $(seq 1 40); do ls "$HOME/Downloads" | grep -qE "\.zip$" && break; sleep 2; done
