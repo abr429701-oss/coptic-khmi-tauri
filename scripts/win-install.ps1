@@ -147,9 +147,22 @@ if ($fo) {
     Keys "{ENTER}"; Start-Sleep 3
     Beat app_launching
     Shot "w14-launch"
-    Start-Sleep 20
+    Start-Sleep 3
+    $mi = FindEl @("More info") 10
+    "moreinfo: $($mi | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt -Append
+    if ($mi) {
+      Beat smartscreen
+      Start-Sleep 3
+      Click $mi.x $mi.y; Start-Sleep 2
+      Beat more_info
+      Shot "w14b-moreinfo"
+      $ra = FindEl @("Run anyway") 10
+      "runanyway: $($ra | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt -Append
+      if ($ra) { Start-Sleep 2; Click $ra.x $ra.y; Beat run_anyway }
+    }
+    Start-Sleep 15
     Shot "w15-launch2"
-    Start-Sleep 40
+    Start-Sleep 30
     Beat app_ready
     Shot "w16-ready"
   }
