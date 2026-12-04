@@ -2,7 +2,10 @@
 # Real Mac zip install: Safari -> short link -> download (auto-unzip) -> Finder move to Applications -> open -> Gatekeeper -> xattr in Terminal -> open.
 set -x
 mkdir -p out
-brew install cliclick ffmpeg 2>&1 | tail -2
+brew install cliclick ffmpeg jakehilborn/jakehilborn/displayplacer 2>&1 | tail -2
+ID=$(displayplacer list 2>/dev/null | grep -o 'Persistent screen id: [^ ]*' | head -1 | awk '{print $NF}')
+displayplacer "id:$ID res:1920x1080 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0" 2>&1 | tail -1
+sleep 4
 LINK="https://is.gd/khmi_mac_m1"
 pkill -f "Coptic Khmi" 2>/dev/null || true
 rm -rf "$HOME/Downloads"/* "/Applications/Coptic Khmi.app" 2>/dev/null
@@ -24,7 +27,7 @@ START=$(date +%s)
 beat start
 shot 01-desktop
 open -a Safari "https://github.com/abr429701-oss/coptic-khmi-updates/releases/tag/v1.0.34"
-sleep 12
+sleep 25
 osascript -e 'tell application "Safari" to activate'; sleep 1
 beat safari_open
 shot 02-safari
@@ -33,13 +36,19 @@ beat type_link
 cliclick -w 90 t:"$LINK"; sleep 1
 shot 03-typed
 cliclick kp:return
-sleep 6
+sleep 5
+beat allow_dialog
 shot 04-after-enter
-for i in $(seq 1 30); do ls "$HOME/Downloads" | grep -qE "\.app$|\.zip$" && break; sleep 2; done
+sleep 3
+cliclick kp:return
+sleep 3
+shot 04b-after-allow
+for i in $(seq 1 60); do ls "$HOME/Downloads" | grep -qE "\.app$" && break; sleep 2; done
 ls -la "$HOME/Downloads" | tee out/downloads-ls.txt
 sleep 4
 beat downloaded
 shot 05-downloaded
+ls "$HOME/Downloads"/*.app >/dev/null 2>&1 || { echo "NO APP IN DOWNLOADS"; ls -laR "$HOME/Downloads" | head; kill -INT $RECPID; wait $RECPID; exit 0; }
 ls -laR "$HOME/Downloads" | head -30 | tee out/downloads-tree.txt
 # Finder: show Downloads
 open "$HOME/Downloads"; sleep 4
