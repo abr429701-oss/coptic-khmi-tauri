@@ -1,0 +1,24 @@
+name: audio-diag
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: release version to inspect
+        required: true
+        default: '1.0.33'
+permissions:
+  contents: read
+jobs:
+  linux:
+    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: audio diag linux
+        run: ./scripts/audio-diag-linux.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: audio-diag-linux, path: out/* }
