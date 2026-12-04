@@ -62,7 +62,7 @@ echo "app win=$W" >> out/win.log
 xdotool windowmove "$W" 0 0 windowsize "$W" 1920 1080
 sleep 3
 xdotool windowmove "$W" 0 0 windowsize "$W" 1920 1080
-sleep 8
+sleep 70
 beat app_full
 shot 10-full
 kill -INT $RECPID 2>/dev/null; wait $RECPID 2>/dev/null
