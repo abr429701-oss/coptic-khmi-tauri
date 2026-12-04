@@ -15,7 +15,7 @@ sleep 30
 scrot -o "$GITHUB_WORKSPACE/out/u-before.png"
 W=$(xdotool search --onlyvisible --name "Coptic" | head -1); echo "win=$W"
 eval $(xdotool getwindowgeometry --shell $W); echo "geom $X $Y $WIDTH $HEIGHT" | tee -a "$GITHUB_WORKSPACE/out/win.txt"
-BX=$(python3 -c "print(int($X+$WIDTH*0.60))"); BY=$(python3 -c "print(int($Y+$HEIGHT*0.14))")
+BX=$(python3 -c "print(int($X+$WIDTH*0.60))"); BY=$(python3 -c "print(int($Y+$HEIGHT*0.122))")
 xdotool mousemove $BX $BY; sleep 1; scrot -o "$GITHUB_WORKSPACE/out/u-hover.png"
 xdotool click 1
 sleep 8; if pgrep -f coptic-dictionary-linux >/dev/null && [ "$(sha256sum /tmp/old/coptic-dictionary-linux | cut -d" " -f1)" = "$(sha256sum /tmp/old/coptic-dictionary-linux | cut -d" " -f1)" ]; then scrot -o "$GITHUB_WORKSPACE/out/u-mid.png"; xdotool mousemove $BX $BY; sleep 1; xdotool click 1; echo reclicked >> "$GITHUB_WORKSPACE/out/win.txt"; fi
