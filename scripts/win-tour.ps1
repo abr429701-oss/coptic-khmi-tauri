@@ -127,9 +127,9 @@ Beat results
 CT 960 450; Start-Sleep 4
 Shot "s-02-word"
 Beat wordpage
-CB 960 786; Start-Sleep 3
+CB 960 854; Start-Sleep 3
 Shot "s-03-audio"
-CB 1679 927; Start-Sleep 2
+CB 1660 991; Start-Sleep 2
 Shot "s-04-save"
 Beat learn
 CT 1886 121; Start-Sleep 2
@@ -150,10 +150,14 @@ Shot "s-12-sheet"
 CT 45 105; Start-Sleep 10
 Shot "s-13-sheet-after"
 Beat confirm
-CB 960 962; Start-Sleep 4
+CB 960 1024; Start-Sleep 4
 Shot "s-14-confirm"
-CC 1039 649; Start-Sleep 2; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 2
+CC 1039 649; Start-Sleep 2
 Shot "s-15-cancel"
+[System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 2
+Shot "s-15b-escape"
+Click 960 100; Start-Sleep 2
+Shot "s-15c-overlay"
 CT 36 276; Start-Sleep 2
 Shot "s-16-home"
 Beat offline
@@ -174,7 +178,7 @@ Beat offline_sheet
 CT 45 105; Start-Sleep 16
 Shot "s-18-offline-sheet"
 Beat offline_label
-CB 960 962; Start-Sleep 4
+CB 960 1024; Start-Sleep 4
 Shot "s-19-offline-confirm"
 CC 1039 649; Start-Sleep 2; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 2
 CT 36 276; Start-Sleep 2
