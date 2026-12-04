@@ -84,19 +84,21 @@ sleep 6
 shot 13-gatekeeper
 sleep 3
 shot 14-gatekeeper2
-cliclick kp:return; sleep 2
+cliclick c:960,477; sleep 2
 beat gatekeeper_dismissed
 shot 15-dismissed
 ls -d "/Applications/Coptic Khmi.app" | tee out/still-there.txt
 open -a Terminal; sleep 4
-for i in 1 2 3 4 5 6; do cliclick kd:cmd,shift t:= ku:cmd,shift; sleep 0.4; done
+for i in 1 2 3 4; do cliclick kd:cmd t:+ ku:cmd; sleep 0.4; done
+for i in 1 2; do cliclick kd:cmd,shift t:= ku:cmd,shift; sleep 0.4; done
 sleep 4
 beat terminal_open
 shot 16-terminal
 cliclick -w 110 t:'xattr -dr com.apple.quarantine "/Applications/Coptic Khmi.app"'
 sleep 2
 shot 17-typed
-cliclick kp:return; sleep 3
+cliclick kp:enter; sleep 3
+xattr "/Applications/Coptic Khmi.app" | grep -q quarantine && { cliclick kp:return; sleep 3; }
 beat xattr_done
 xattr "/Applications/Coptic Khmi.app" | tee out/xattr-after.txt
 shot 18-after-xattr
