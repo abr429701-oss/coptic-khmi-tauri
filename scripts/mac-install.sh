@@ -9,6 +9,8 @@ displayplacer "id:$ID res:1920x1080 hz:60 color_depth:7 enabled:true scaling:off
 sleep 4
 LINK="https://is.gd/khmi_mac_m1"
 pkill -f "Coptic Khmi" 2>/dev/null || true
+xattr -dr com.apple.quarantine "/Applications/Google Chrome.app" 2>&1 | tail -1
+spctl --add "/Applications/Google Chrome.app" 2>&1 | tail -1
 rm -rf "$HOME/Downloads"/* "/Applications/Coptic Khmi.app" 2>/dev/null
 mkdir -p "$HOME/Downloads"
 # warm up Terminal off-camera (first launch is slow on the runner)
