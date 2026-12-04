@@ -53,6 +53,61 @@ fn preflight_environment() -> Result<(), String> {
     Ok(())
 }
 
+
+fn short(s: &str) -> String {
+    s.chars().take(160).collect()
+}
+
+fn fetch_builtin(url: &str, zip_path: &Path) -> Result<(), String> {
+    let resp = ureq::AgentBuilder::new()
+        .redirects(8)
+        .timeout_connect(std::time::Duration::from_secs(20))
+        .timeout_read(std::time::Duration::from_secs(45))
+        .build()
+        .get(url)
+        .set("User-Agent", "CopticKhmi-Desktop-Updater")
+        .call()
+        .map_err(|e| e.to_string())?;
+    let mut rd = resp.into_reader();
+    let mut out = fs::File::create(zip_path).map_err(|e| e.to_string())?;
+    let mut buf = vec![0u8; 128 * 1024];
+    loop {
+        let n = rd.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        out.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+// OS download stack: honours the system proxy and the system certificate store.
+fn fetch_os(url: &str, zip_path: &Path) -> Result<(), String> {
+    let dest = zip_path.to_string_lossy().to_string();
+    let out = if cfg!(target_os = "windows") {
+        let script = format!(
+            "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $ProgressPreference='SilentlyContinue'; $w=New-Object System.Net.WebClient; $w.Proxy=[System.Net.WebRequest]::GetSystemWebProxy(); $w.Proxy.Credentials=[System.Net.CredentialCache]::DefaultCredentials; $w.Headers.Add('User-Agent','CopticKhmi-Desktop-Updater'); $w.DownloadFile('{}','{}')",
+            url.replace('\'', ""),
+            dest.replace('\'', "''")
+        );
+        let mut c = Command::new("powershell");
+        c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script]);
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            c.creation_flags(0x08000000);
+        }
+        c.output()
+    } else {
+        Command::new("curl").args(["-fsSL", "--retry", "2", "--connect-timeout", "20", "-o", &dest, url]).output()
+    };
+    match out {
+        Ok(o) if o.status.success() && zip_path.exists() => Ok(()),
+        Ok(o) => Err(String::from_utf8_lossy(&o.stderr).trim().to_string()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 pub fn download_and_stage(url_v: &Value, sha_v: &Value) -> Result<Value, String> {
     preflight_environment()?;
     let url = pick_arch(url_v).ok_or_else(|| "no update payload for this architecture".to_string())?;
@@ -63,23 +118,27 @@ pub fn download_and_stage(url_v: &Value, sha_v: &Value) -> Result<Value, String>
     let dir = staging_dir();
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let zip_path = dir.join("update.zip");
+    // Built-in client first; if it fails (proxy, antivirus HTTPS scanning, custom root
+    // certificates: it does not use the OS network stack) fall back to the OS downloader.
+    let forced = std::env::var("KHMI_UPDATER_FORCE_FALLBACK").is_ok();
+    let first = if forced { Err("forced fallback".to_string()) } else { fetch_builtin(&url, &zip_path) };
+    if let Err(e1) = first {
+        let _ = fs::remove_file(&zip_path);
+        if let Err(e2) = fetch_os(&url, &zip_path) {
+            let _ = fs::remove_file(&zip_path);
+            return Err(format!("download failed: {} | fallback: {}", short(&e1), short(&e2)));
+        }
+    }
     {
-        let resp = crate::server::agent()
-            .get(&url)
-            .set("User-Agent", "CopticKhmi-Desktop-Updater")
-            .call()
-            .map_err(|e| e.to_string())?;
-        let mut rd = resp.into_reader();
-        let mut out = fs::File::create(&zip_path).map_err(|e| e.to_string())?;
+        let mut f = fs::File::open(&zip_path).map_err(|e| format!("cannot read downloaded file: {}", e))?;
         let mut hasher = Sha256::new();
         let mut buf = vec![0u8; 128 * 1024];
         loop {
-            let n = rd.read(&mut buf).map_err(|e| e.to_string())?;
+            let n = f.read(&mut buf).map_err(|e| e.to_string())?;
             if n == 0 {
                 break;
             }
             hasher.update(&buf[..n]);
-            out.write_all(&buf[..n]).map_err(|e| e.to_string())?;
         }
         let actual: String = hasher.finalize().iter().map(|b| format!("{:02x}", b)).collect();
         if !actual.eq_ignore_ascii_case(&sha) {
@@ -268,5 +327,22 @@ pub fn cleanup_stale_backup() {
         if bak.exists() {
             let _ = fs::remove_dir_all(&bak);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    // Needs network: downloads a real release asset through the OS fallback path and checks its sha256.
+    #[test]
+    fn os_fallback_downloads_release_asset() {
+        let url = "https://github.com/abr429701-oss/coptic-khmi-updates/releases/download/v1.0.35/Coptic-Khmi-1.0.35-linux-x64.zip";
+        let p = std::env::temp_dir().join("khmi-fallback-test.zip");
+        let _ = fs::remove_file(&p);
+        fetch_os(url, &p).expect("os fallback download");
+        let bytes = fs::read(&p).unwrap();
+        let h: String = Sha256::digest(&bytes).iter().map(|b| format!("{:02x}", b)).collect();
+        assert_eq!(h, "63137d59ae301e3c7c63eebc4ca44be5e3d2db5c9cddb27a5e1c1549aa03b608");
+        assert!(fetch_os("https://github.com/abr429701-oss/coptic-khmi-updates/releases/download/v0/nope.zip", &p.with_extension("x")).is_err());
     }
 }
