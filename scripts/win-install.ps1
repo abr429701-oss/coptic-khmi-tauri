@@ -40,7 +40,7 @@ function Shot($name) {
 }
 function Click($x,$y) { [W]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 400; [W]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 80; [W]::mouse_event(4,0,0,0,0) }
 function Keys($k) { [System.Windows.Forms.SendKeys]::SendWait($k) }
-function TypeSlow($t) { foreach ($c in $t.ToCharArray()) { $s = [string]$c; if ('+^%~(){}[]'.Contains($s)) { $s = "{$s}" }; Keys $s; Start-Sleep -Milliseconds 120 } }
+function TypeSlow($t) { foreach ($c in $t.ToCharArray()) { $s = [string]$c; if ('+^%~(){}[]'.Contains($s)) { $s = "{$s}" }; Keys $s; Start-Sleep -Milliseconds 80 } }
 
 Set-Content out\timeline.txt ""
 $T0 = Get-Date
@@ -81,8 +81,8 @@ Beat start_desktop
 Shot "w01-desktop"
 $edge = (Get-Command msedge -ErrorAction SilentlyContinue).Source
 if (-not $edge) { $edge = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" }
-Start-Process $edge -ArgumentList "--user-data-dir=$env:TEMP\edgeprof --no-first-run --no-default-browser-check --start-maximized about:blank"
-Start-Sleep 8
+Start-Process $edge -ArgumentList "--user-data-dir=$env:TEMP\edgeprof --no-first-run --no-default-browser-check --start-maximized https://github.com/abr429701-oss/coptic-khmi-updates/releases/tag/v1.0.34"
+Start-Sleep 12
 Beat browser_open
 Shot "w02-edge"
 Keys "^l"; Start-Sleep 1
@@ -160,9 +160,11 @@ if ($fo) {
       "runanyway: $($ra | ConvertTo-Json -Compress)" | Tee-Object out\ui.txt -Append
       if ($ra) { Start-Sleep 2; Click $ra.x $ra.y; Beat run_anyway }
     }
-    Start-Sleep 15
+    Start-Sleep 12
+    Keys "#{UP}"; Start-Sleep 2
+    Beat app_maximized
     Shot "w15-launch2"
-    Start-Sleep 30
+    Start-Sleep 14
     Beat app_ready
     Shot "w16-ready"
   }
