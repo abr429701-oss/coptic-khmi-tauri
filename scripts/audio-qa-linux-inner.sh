@@ -35,22 +35,19 @@ fi
 disk_ev
 LSQ '@coptic/audio_index_v6' | tee out/online-final.json
 kill $APP; sleep 4
-# offline relaunch, loopback kept
-cat > /tmp/offline-launch.sh <<EOF2
-#!/bin/bash
-ip link set lo up
-exec env DISPLAY="$DISPLAY" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" WEBKIT_DISABLE_DMABUF_RENDERER=1 "$GITHUB_WORKSPACE/coptic-dictionary-linux"
-EOF2
-chmod +x /tmp/offline-launch.sh
-sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true
-unshare -U --map-user=$(id -u) -n /tmp/offline-launch.sh > out/app-3.log 2>&1 &
+# offline relaunch: drop all non-loopback traffic for a dedicated group, run the app as that group
+sudo groupadd -f khmiqa
+sudo iptables -I OUTPUT 1 -m owner --gid-owner khmiqa ! -o lo -j REJECT
+sudo ip6tables -I OUTPUT 1 -m owner --gid-owner khmiqa ! -o lo -j REJECT || true
+ME=$(id -un)
+if sudo -u "$ME" -g khmiqa curl -s -m 6 -o /dev/null https://github.com; then echo "OFFLINE_CHECK_FAIL: group can still reach github" | tee out/offline-check.txt; else echo "offline check: github unreachable for the app group (iptables owner rule active)" | tee out/offline-check.txt; fi
+sudo -E -u "$ME" -g khmiqa env DISPLAY="$DISPLAY" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" WEBKIT_DISABLE_DMABUF_RENDERER=1 "$GITHUB_WORKSPACE/coptic-dictionary-linux" > out/app-3.log 2>&1 &
 APP=$!
 sleep 60
 scrot out/qa-3-offline-home.png
 if [ "${UI_QA:-0}" = 1 ]; then xdotool mousemove 43 45 click 1; sleep 3; scrot out/ui-4-offline-sheet.png; fi
-ip_online=$(curl -s -m 5 -o /dev/null -w '%{http_code}' https://github.com || true)
 LSQ '@coptic/audio_index_v6' | tee out/offline-final.json
 LSQ '@coptic/pending_audio_queue_v4' | tee out/offline-pending.json
-kill $APP
+pkill -f coptic-dictionary-linux; sudo iptables -D OUTPUT -m owner --gid-owner khmiqa ! -o lo -j REJECT; sudo ip6tables -D OUTPUT -m owner --gid-owner khmiqa ! -o lo -j REJECT || true
 ol=$(jq -r '.len // 0' out/offline-final.json)
-if [ "$OK" = 1 ] && [ "$ol" -ge "$TOTAL" ]; then echo "AUDIO_QA_PASS linux online=$TOTAL offline=$ol" | tee out/verdict.txt; exit 0; else echo "AUDIO_QA_FAIL linux ok=$OK offline=$ol" | tee out/verdict.txt; exit 1; fi
+if [ "$OK" = 1 ] && [ "$ol" -ge "$TOTAL" ] && ! grep -q OFFLINE_CHECK_FAIL out/offline-check.txt; then echo "AUDIO_QA_PASS linux online=$TOTAL offline=$ol" | tee out/verdict.txt; exit 0; else echo "AUDIO_QA_FAIL linux ok=$OK offline=$ol" | tee out/verdict.txt; exit 1; fi
