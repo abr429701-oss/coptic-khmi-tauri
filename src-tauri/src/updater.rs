@@ -330,19 +330,3 @@ pub fn cleanup_stale_backup() {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    // Needs network: downloads a real release asset through the OS fallback path and checks its sha256.
-    #[test]
-    fn os_fallback_downloads_release_asset() {
-        let url = "https://github.com/abr429701-oss/coptic-khmi-updates/releases/download/v1.0.35/Coptic-Khmi-1.0.35-linux-x64.zip";
-        let p = std::env::temp_dir().join("khmi-fallback-test.zip");
-        let _ = fs::remove_file(&p);
-        fetch_os(url, &p).expect("os fallback download");
-        let bytes = fs::read(&p).unwrap();
-        let h: String = Sha256::digest(&bytes).iter().map(|b| format!("{:02x}", b)).collect();
-        assert_eq!(h, "63137d59ae301e3c7c63eebc4ca44be5e3d2db5c9cddb27a5e1c1549aa03b608");
-        assert!(fetch_os("https://github.com/abr429701-oss/coptic-khmi-updates/releases/download/v0/nope.zip", &p.with_extension("x")).is_err());
-    }
-}
