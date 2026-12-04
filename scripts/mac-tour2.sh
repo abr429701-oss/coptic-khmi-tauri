@@ -47,7 +47,7 @@ beat intro
 sleep 8
 beat search
 cliclick c:960,324; sleep 2
-osascript -e 'set the clipboard to "ⲛⲟⲩⲧⲉ"' >/dev/null 2>&1
+osascript -e 'set the clipboard to "ⲁⲅⲁⲡⲏ"' >/dev/null 2>&1
 cliclick kd:cmd t:v ku:cmd; sleep 4
 beat results
 cliclick c:960,450; sleep 4
