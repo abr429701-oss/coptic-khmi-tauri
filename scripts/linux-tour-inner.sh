@@ -38,7 +38,7 @@ DLSTART=$(date +%s)
 ffmpeg -y -f x11grab -framerate 5 -video_size 1920x1080 -i "$DISPLAY" -c:v libx264 -preset ultrafast -crf 26 -pix_fmt yuv420p out/dl.mp4 > out/dl-rec.log 2>&1 &
 DLPID=$!
 sleep 3
-CT 1884 108; sleep 2; CT 150 208; sleep 3
+sleep 20; CT 45 105; sleep 4
 shot 00a-dlsheet
 for i in $(seq 1 $CAP); do
   a=$(IDX); p=$(PEND)

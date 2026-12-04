@@ -106,7 +106,7 @@ Set-Content out\dl-timeline.txt ""
 $DL0 = Get-Date
 $dlrec = Start-Process $ffm -ArgumentList "-y -f gdigrab -framerate 5 -video_size 1920x1080 -i desktop -c:v libx264 -preset ultrafast -crf 26 -pix_fmt yuv420p -movflags frag_keyframe+empty_moov out\dl.mp4" -PassThru -RedirectStandardError out\dl-rec.log -WindowStyle Hidden
 Start-Sleep 3
-CT 1884 108; Start-Sleep 2; CT 150 208; Start-Sleep 3
+Start-Sleep 20; CT 45 105; Start-Sleep 4
 Shot "s-00a-dlsheet"
 $CAP = if ($PROBE) { 0 } elseif ($env:CAP_MIN) { [int]$env:CAP_MIN } else { 45 }
 for ($m=1; $m -le $CAP; $m++) {
