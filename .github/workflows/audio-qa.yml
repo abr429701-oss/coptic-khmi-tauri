@@ -6,6 +6,10 @@ on:
         description: release version to QA
         required: true
         default: '1.0.32'
+      ui_qa:
+        description: run UI label/confirm phase (1/0)
+        required: true
+        default: '0'
       cap_min:
         description: max minutes to wait for audio download
         required: true
@@ -19,6 +23,7 @@ jobs:
     env:
       VERSION: ${{ github.event.inputs.version }}
       CAP_MIN: ${{ github.event.inputs.cap_min }}
+      UI_QA: ${{ github.event.inputs.ui_qa }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +38,7 @@ jobs:
     env:
       VERSION: ${{ github.event.inputs.version }}
       CAP_MIN: ${{ github.event.inputs.cap_min }}
+      UI_QA: ${{ github.event.inputs.ui_qa }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +53,7 @@ jobs:
     env:
       VERSION: ${{ github.event.inputs.version }}
       CAP_MIN: ${{ github.event.inputs.cap_min }}
+      UI_QA: ${{ github.event.inputs.ui_qa }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4

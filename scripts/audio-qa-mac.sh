@@ -29,6 +29,14 @@ for i in $(seq 1 $CAP); do
 done
 [ "$OK" = 1 ] || echo "AUDIO_INCOMPLETE last audio=$a pending=$p" | tee out/audio-complete.txt
 sleep 10; screencapture -x out/qa-1-audio-complete.png || true
+
+if [ "${UI_QA:-0}" = 1 ] && [ "$OK" = 1 ]; then
+  brew install cliclick 2>/dev/null || true
+  osascript -e 'tell application "Coptic Khmi" to activate' || true; sleep 2
+  cliclick c:42,106; sleep 3; screencapture -x out/ui-1-sheet-open.png
+  cliclick c:512,658; sleep 3; screencapture -x out/ui-2-after-tap-button.png
+  cliclick c:422,450; sleep 3; screencapture -x out/ui-3-after-cancel.png
+fi
 disk_ev
 pkill -f "Coptic Khmi"; sleep 6
 LSQ '@coptic/audio_index_v6' | tee out/after-quit-online.json

@@ -93,6 +93,14 @@ while ((Get-Date) -lt $deadline) {
 if ($ok) { "AUDIO_COMPLETE audio_index=$($st.ai) pending=$($st.pq) cache_keys=$cc" | Tee-Object out\audio-complete.txt } else { "AUDIO_INCOMPLETE state=$($st | ConvertTo-Json -Compress) cache_keys=$cc" | Tee-Object out\audio-complete.txt }
 Start-Sleep 5
 Shot "qa-1-audio-complete"
+
+if ($env:UI_QA -eq '1' -and $ok) {
+  Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class M{[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);}'
+  function Click($x,$y){ [M]::SetCursorPos($x,$y); Start-Sleep -Milliseconds 300; [M]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 80; [M]::mouse_event(4,0,0,0,0) }
+  Click 50 75; Start-Sleep 3; Shot "ui-1-sheet-open"
+  Click 512 673; Start-Sleep 3; Shot "ui-2-after-tap-button"
+  Click 422 445; Start-Sleep 3; Shot "ui-3-after-cancel"
+}
 DiskEv "after"
 Stop-Process -Name "Coptic Khmi" -Force -ErrorAction SilentlyContinue
 Start-Sleep 5
