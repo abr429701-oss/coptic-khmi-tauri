@@ -101,10 +101,10 @@ jobs:
           gh release download "v$env:VERSION" --repo abr429701-oss/coptic-khmi-tauri --pattern "*win-x64.zip" -O win.zip --clobber
           Expand-Archive win.zip -DestinationPath winx -Force
           Copy-Item "winx\Coptic Khmi-win32-x64\Coptic Khmi.exe" "scripts\win\Coptic Khmi.exe"
-          pip install pillow 2>&1 | Select-Object -Last 1
+          python -m pip install --disable-pip-version-check pillow 2>&1 | Select-Object -Last 3
           python -c "from PIL import Image; im=Image.open('icon.png').convert('RGBA'); im.save('scripts/win/icon.ico', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
           Push-Location scripts\win
-          & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
+          & "C:\Program Files (x86)\NSIS\makensis.exe" "/DVERSION=$env:VERSION" installer.nsi
           Pop-Location
           Move-Item "scripts\win\Coptic-Khmi-$env:VERSION-win-x64-setup.exe" out\
           Get-ChildItem out | Format-Table Name, Length

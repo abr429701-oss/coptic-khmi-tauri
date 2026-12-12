@@ -1,7 +1,9 @@
 Unicode true
 !include "MUI2.nsh"
 !define APPNAME "Coptic Khmi"
+!ifndef VERSION
 !define VERSION "1.0.36"
+!endif
 Name "${APPNAME}"
 OutFile "Coptic-Khmi-${VERSION}-win-x64-setup.exe"
 InstallDir "$PROGRAMFILES64\${APPNAME}"
